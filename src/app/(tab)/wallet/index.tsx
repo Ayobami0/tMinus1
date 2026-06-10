@@ -1,17 +1,24 @@
 import { Colors } from "@common/colors";
 import BalanceAssetCard from "@components/feature/wallet/balance-asset-card";
-import { BulkIconHideSvg, BulkIconShowSvg } from "@components/icons";
+import {
+  BulkIconHideSvg,
+  BulkIconShowSvg,
+  EssentialsArrowSvg,
+} from "@components/icons";
 import { AppButton } from "@components/shared/app-button";
 import { AppSeparatedView } from "@components/shared/app-separated-view";
 import { AppText } from "@components/shared/app-text";
 import { AppScreenView } from "@components/shared/app-view";
 import { useGetWalletQuery } from "@store/api/wallet";
+import { useAppSelector } from "@store/hooks";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
 export default function Wallet() {
   const { data, isLoading } = useGetWalletQuery();
   const [isVisible, setIsVisible] = useState(true);
+  const user = useAppSelector((state) => state.session.user);
 
   const walletData = data?.data;
 
@@ -63,6 +70,9 @@ export default function Wallet() {
           <AppButton variant="secondary">Withdraw</AppButton>
           <AppButton variant="secondary">Transfer</AppButton>
         </View>
+
+        <KycStatusCard status={user?.kycStatus} />
+
         <AppSeparatedView style={{ marginTop: 30 }}>
           {walletData?.wallet.balances.map((e, i) => (
             <BalanceAssetCard key={i} asset={e} />
@@ -70,6 +80,49 @@ export default function Wallet() {
         </AppSeparatedView>
       </View>
     </AppScreenView>
+  );
+}
+
+function KycStatusCard({ status }: { status?: string }) {
+  const isVerified = status === "approved";
+  const isPending = status === "pending";
+
+  let level = "Lv0";
+  let title = "Starter Account";
+  let color = Colors.error;
+
+  if (isVerified) {
+    level = "Lv2";
+    title = "Verified Account";
+    color = Colors.success;
+  } else if (isPending) {
+    level = "Lv1";
+    title = "Account in Review";
+    color = "#DB9E38";
+  }
+
+  return (
+    <Pressable
+      onPress={() => router.push("/(auth)/(kyc)/info")}
+      style={styles.kycCard}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={[styles.levelBubble, { backgroundColor: Colors.withOp(color, 0.2) }]}>
+          <AppText size={10} variant="bold" color={color}>
+            {level}
+          </AppText>
+        </View>
+        <View>
+          <AppText variant="bold" color={Colors.onSecondary}>
+            {title}
+          </AppText>
+          <AppText size={12} color={Colors.outlined}>
+            {isVerified ? "Limits unlocked" : "Complete KYC to unlock limits"}
+          </AppText>
+        </View>
+      </View>
+      <EssentialsArrowSvg />
+    </Pressable>
   );
 }
 
@@ -81,5 +134,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: 44,
     width: 44,
+  },
+  kycCard: {
+    marginTop: 24,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: Colors.secondary,
+    borderWidth: 1,
+    borderColor: Colors.hairlineBorder,
+  },
+  levelBubble: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: "center",
+    alignItems: "center",
   },
 });

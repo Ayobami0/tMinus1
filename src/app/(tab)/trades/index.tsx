@@ -175,13 +175,15 @@ export default function Trades() {
 }
 
 function MarketTradesComponent({ data }: { data: MarketTrade[] }) {
-  console.log(data);
   return (
     <View style={{ padding: 16 }}>
       <View
         style={[
           globalStyles.row,
-          { justifyContent: "space-between", marginBottom: 12 },
+          {
+            justifyContent: "space-between",
+            marginBottom: 12,
+          },
         ]}
       >
         <AppText color={Colors.outlined} size={12}>
@@ -293,7 +295,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: Colors.secondary,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.hairlineBorder,
+    borderColor: Colors.withOp(Colors.surface, 0.05),
   },
   tabButton: {
     paddingVertical: 16,

@@ -97,6 +97,12 @@ const stageButtonMap: Record<KycStage, string> = {
   resultPending: "Back to Home",
 };
 
+const documentTypeMap: Record<string, string> = {
+  drivers_license: "Driver License",
+  national_id: "National ID",
+  passport: "Passport",
+};
+
 export default function KYCVerificationView({
   initialStage = "identity",
 }: KYCVerificationViewProps) {
@@ -110,7 +116,7 @@ export default function KYCVerificationView({
     resolver: zodResolver(KycScmema),
     defaultValues: {
       legalName: "",
-      country: "",
+      country: "Nigeria",
       documentNumber: "",
       documentImageUrl: "",
       documentBackImageUrl: "",
@@ -131,7 +137,7 @@ export default function KYCVerificationView({
 
   const uploadImage = async (
     uri: string,
-    kind: "document_front" | "document_back" | "selfie"
+    kind: "document_front" | "document_back" | "selfie",
   ): Promise<string> => {
     const fileName = uri.split("/").pop() || "image.png";
     const contentType = "image/png";
@@ -278,7 +284,10 @@ export default function KYCVerificationView({
         </ScrollView>
       </View>
       <View style={{ paddingHorizontal: 20, marginBottom: 20 }}>
-        <AppButton onPress={onButtonPress} loading={isSubmitting || isUploading}>
+        <AppButton
+          onPress={onButtonPress}
+          loading={isSubmitting || isUploading}
+        >
           {stageButtonMap[stage]}
         </AppButton>
       </View>
@@ -294,7 +303,12 @@ function IdentityStage({ control }: { control: Control }) {
         control={control}
         name="legalName"
       />
-      <AppTextInput placeholder="Country" control={control} name="country" />
+      <AppDropdown
+        options={[{ label: "Nigeria", value: "nigeria" }]}
+        placeholder="Document type"
+        control={control}
+        name="country"
+      />
       <AppDropdown
         options={[
           { label: "Passport", value: "passport" },
@@ -375,7 +389,7 @@ function UploadDocumentStage({
       if (status !== "granted") {
         Alert.alert(
           "Permission Denied",
-          "Camera permission is required to take photos."
+          "Camera permission is required to take photos.",
         );
         return;
       }
@@ -401,7 +415,7 @@ function UploadDocumentStage({
         { text: "Camera", onPress: () => handleImageSelection("camera") },
         { text: "Gallery", onPress: () => handleImageSelection("gallery") },
         { text: "Cancel", style: "cancel" },
-      ]
+      ],
     );
   };
 
@@ -518,7 +532,7 @@ function SelfieUploadStage({
       if (status !== "granted") {
         Alert.alert(
           "Permission Denied",
-          "Camera permission is required to take photos."
+          "Camera permission is required to take photos.",
         );
         return;
       }
@@ -540,7 +554,7 @@ function SelfieUploadStage({
         { text: "Camera", onPress: () => handleImageSelection("camera") },
         { text: "Gallery", onPress: () => handleImageSelection("gallery") },
         { text: "Cancel", style: "cancel" },
-      ]
+      ],
     );
   };
 
@@ -612,7 +626,10 @@ function ReviewStage({ control }: { control: Control<KycFormData> }) {
       <View style={{ gap: 12 }}>
         <ReviewInfoCard title="Legal name" subtitle={values.legalName || ""} />
         <ReviewInfoCard title="Country" subtitle={values.country || ""} />
-        <ReviewInfoCard title="Document" subtitle={values.documentType || ""} />
+        <ReviewInfoCard
+          title="Document"
+          subtitle={documentTypeMap[values.documentType ?? ""] || ""}
+        />
         <ReviewInfoCard
           title="Document (Front)"
           subtitle={values.documentImageUrl ? "Uploaded" : "Not uploaded"}

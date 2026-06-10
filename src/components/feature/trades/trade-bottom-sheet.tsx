@@ -17,7 +17,6 @@ import { globalStyles } from "@common/style";
 import { useCreateQuoteMutation } from "@store/api/trade";
 import Toast from "react-native-toast-message";
 import { formatErrorMessage } from "@common/helpers";
-import { TextInput } from "react-native-gesture-handler";
 import { Asset } from "@common/types";
 import { useGetWalletQuery } from "@store/api/wallet";
 
@@ -79,8 +78,8 @@ function TradeQuoteSheet({
       const { data: quote } = await createQuote({
         type: action === "buy" ? "buy" : "sell",
         fromAmount: quantity,
-        fromAsset: asset.from?.symbol ?? "",
-        toAsset: asset.to?.symbol ?? "",
+        fromAsset: asset.from?.symbol ?? action === "sell" ? "BTC" : "USDT",
+        toAsset: asset.to?.symbol ?? action === "buy" ? "BTC" : "USDT",
       }).unwrap();
       console.log(quote);
     } catch (e) {
