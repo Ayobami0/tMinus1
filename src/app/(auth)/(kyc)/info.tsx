@@ -8,6 +8,67 @@ import { useAppSelector } from "@store/hooks";
 
 export default function KYCInfoScreen() {
   const user = useAppSelector((state) => state.session.user);
+  const status = user?.kycStatus;
+
+  const isVerified = status === "approved";
+  const isPending = status === "pending";
+
+  const getStageContent = () => {
+    if (isVerified) {
+      return {
+        level: "Level 2",
+        title: "Verified",
+        subtitle:
+          "Your identity has been verified. You can now trade up to $5000 and withdraw up to $2500.",
+        advantages: [
+          { title: "Trade limits", advantage: "$5,000", isLocked: false },
+          { title: "Withdrawal limits", advantage: "$2,500", isLocked: false },
+          {
+            title: "Sandbox deposit",
+            advantage: "Unlimited",
+            isLocked: false,
+          },
+        ],
+      };
+    }
+
+    if (isPending) {
+      return {
+        level: "Level 1",
+        title: "Review",
+        subtitle:
+          "Your documents have been submitted for review. Sandbox deposit limit is now $250.",
+        advantages: [
+          { title: "Trade limits", isLocked: true },
+          { title: "Withdrawal limits", isLocked: true },
+          {
+            title: "Sandbox deposit",
+            advantage: "$250 Max",
+            isLocked: false,
+          },
+        ],
+      };
+    }
+
+    return {
+      level: "Level 0",
+      title: "Starter Account",
+      subtitle:
+        "Browse markets only for now. Verify to trade, withdraw, and raise sandbox deposit limits.",
+      advantages: [
+        { title: "Trade limits", isLocked: true },
+        { title: "Withdrawal limits", isLocked: true },
+        {
+          title: "Sandbox deposit",
+          advantage: "$100 Max",
+          isLocked: true,
+        },
+      ],
+    };
+  };
+
+  const content = getStageContent();
+
   return (
     <AppScreenView hasSafeArea={false} padding={{ horizontal: 20 }}>
       <View style={{ gap: 8 }}>
@@ -23,31 +84,44 @@ export default function KYCInfoScreen() {
         <View style={styles.levelCard}>
           <View style={styles.levelBubble}>
             <AppText size={12} color={Colors.onSecondary} variant="bold">
-              Level 0
+              {content.level}
             </AppText>
           </View>
           <AppText size={24} color={Colors.onSecondary} variant="bold">
-            Starter Account
+            {content.title}
           </AppText>
-          <AppText style={{ textAlign: "center" }}>
-            Browse markets only for now. Verify to trade, withdraw, and raise
-            sandbox deposit limits.
-          </AppText>
+          <AppText style={{ textAlign: "center" }}>{content.subtitle}</AppText>
         </View>
-        <AdvantageCard title="Trade limits" isLocked />
-        <AdvantageCard title="Withdrawal limits" isLocked />
-        <AdvantageCard title="Sandbox deposit" advantage="$100 Max" isLocked />
+
+        {content.advantages.map((adv, index) => (
+          <AdvantageCard
+            key={index}
+            title={adv.title}
+            advantage={adv.advantage}
+            isLocked={adv.isLocked}
+          />
+        ))}
       </View>
       <View style={{ flex: 0 }}>
-        <AppButton onPress={() => router.push(`/(auth)/(kyc)/verification?status=${user?.kycStatus}`)}>
-          Start Verification
-        </AppButton>
+        {!isVerified && (
+          <AppButton
+            onPress={() =>
+              router.push(
+                `/(auth)/(kyc)/verification?status=${user?.kycStatus}`,
+              )
+            }
+          >
+            {isPending ? "View Status" : "Start Verification"}
+          </AppButton>
+        )}
         <AppText
           color={Colors.outlined}
           size={12}
           style={{ textAlign: "center", marginTop: 4 }}
         >
-          You can continue browsing markets without verification.
+          {isVerified
+            ? "You have full access to all features."
+            : "You can continue browsing markets without verification."}
         </AppText>
       </View>
     </AppScreenView>

@@ -10,6 +10,10 @@ export default function KYCVerificationScreen() {
 
   if (status === "pending") {
     initialStage = "resultPending";
+  } else if (status === "approved") {
+    initialStage = "resultSuccess";
+  } else if (status === "failed" || status === "rejected") {
+    initialStage = "resultFailed";
   }
 
   return (

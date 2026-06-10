@@ -273,7 +273,7 @@ export default function KYCVerificationView({
           </View>
 
           <View style={{ width }}>
-            <ResultStage />
+            <ResultStage stage={stage} />
           </View>
         </ScrollView>
       </View>
@@ -631,8 +631,35 @@ function ReviewStage({ control }: { control: Control<KycFormData> }) {
   );
 }
 
-function ResultStage() {
-  // TODO: Display result based on state. Pending by default
+function ResultStage({ stage }: { stage: KycStage }) {
+  const isSuccess = stage === "resultSuccess";
+  const isFailed = stage === "resultFailed";
+
+  const config = {
+    icon: "ellipsis",
+    color: "#DB9E38",
+    bgColor: "#DB9E382E",
+    title: "Pending Review",
+    subtitle:
+      "You can browse markets while we review your documents. Trading and withdrawals stay locked.",
+  };
+
+  if (isSuccess) {
+    config.icon = "check";
+    config.color = Colors.success;
+    config.bgColor = Colors.withOp(Colors.success, 0.2);
+    config.title = "Verification Approved";
+    config.subtitle =
+      "Congratulations! Your identity has been verified. You can now start trading and withdrawing.";
+  } else if (isFailed) {
+    config.icon = "xmark";
+    config.color = Colors.error;
+    config.bgColor = Colors.withOp(Colors.error, 0.2);
+    config.title = "Verification Failed";
+    config.subtitle =
+      "Compliance could not approve your submission. Please check your documents and try again.";
+  }
+
   return (
     <View style={{ paddingHorizontal: 20 }}>
       <View
@@ -645,7 +672,7 @@ function ResultStage() {
       >
         <View
           style={{
-            backgroundColor: "#DB9E382E",
+            backgroundColor: config.bgColor,
             width: 150,
             height: 150,
             borderRadius: 100,
@@ -662,11 +689,15 @@ function ResultStage() {
               borderRadius: 100,
             }}
           >
-            <FontAwesome6 name="ellipsis" size={32} color="#DB9E38" />
+            <FontAwesome6
+              name={config.icon as any}
+              size={32}
+              color={config.color}
+            />
           </View>
         </View>
         <AppText size={24} variant="bold" color={Colors.onSecondary}>
-          Pending Review
+          {config.title}
         </AppText>
         <AppText
           size={14}
@@ -674,13 +705,18 @@ function ResultStage() {
           style={{ textAlign: "center" }}
           color={Colors.outlined}
         >
-          You can browse markets while we review your documents. Trading and
-          withdrawals stay locked.
+          {config.subtitle}
         </AppText>
       </View>
       <View style={{ gap: 16 }}>
-        <ReviewInfoCard title="Current level" subtitle="Review" />
-        <ReviewInfoCard title="Sandbox Deposit" subtitle="$250 max" />
+        <ReviewInfoCard
+          title="Current level"
+          subtitle={isSuccess ? "Verified" : isFailed ? "Level 0" : "Review"}
+        />
+        <ReviewInfoCard
+          title="Sandbox Deposit"
+          subtitle={isSuccess ? "Unlimited" : "$250 max"}
+        />
       </View>
     </View>
   );
