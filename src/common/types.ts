@@ -467,9 +467,10 @@ export type MarketOrderBookResponse = ApiResponse<OrderBookData> & {
 
 export interface MarketTrade {
   id: string;
-  time: string;
-  price: number;
-  size: number;
+  createdAt: string;
+  priceUsd: number;
+  totalUsd: number;
+  amount: number;
   side: "buy" | "sell";
 }
 export type MarketTradesResponse = ApiResponse<MarketTrade[]> & { meta?: any };

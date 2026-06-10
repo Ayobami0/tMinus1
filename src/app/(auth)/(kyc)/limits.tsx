@@ -20,7 +20,7 @@ export default function KYCLimitsScreen() {
       </View>
       <View style={{ gap: 24, marginTop: 24 }}>
         <LimitCard
-          title="Starter Account (Lv0)"
+          title="Starter Account (Level 0)"
           isActive={!status || status === "failed" || status === "rejected"}
           limits={[
             { label: "Trade", value: "Locked", isLocked: true },
@@ -29,7 +29,7 @@ export default function KYCLimitsScreen() {
           ]}
         />
         <LimitCard
-          title="Review (Lv1)"
+          title="Review (Level 1)"
           isActive={status === "pending"}
           limits={[
             { label: "Trade", value: "Locked", isLocked: true },
@@ -38,7 +38,7 @@ export default function KYCLimitsScreen() {
           ]}
         />
         <LimitCard
-          title="Verified (Lv2)"
+          title="Verified (Level 2)"
           isActive={status === "approved"}
           limits={[
             { label: "Trade", value: "$5,000" },
