@@ -13,10 +13,13 @@ import {
   TwoFactorDisabledResponse,
   KycRequest,
   KycResponse,
+  KycUploadRequest,
+  KycUploadResponse,
 } from "@common/types";
 import { api } from "../api";
 
 export const authApi = api.injectEndpoints({
+  overrideExisting: true,
   endpoints: (builder) => ({
     register: builder.mutation<AuthResponse, RegisterRequest>({
       query: (credentials) => ({
@@ -57,7 +60,10 @@ export const authApi = api.injectEndpoints({
         method: "POST",
       }),
     }),
-    enable2fa: builder.mutation<TwoFactorEnabledResponse, TwoFactorEnableRequest>({
+    enable2fa: builder.mutation<
+      TwoFactorEnabledResponse,
+      TwoFactorEnableRequest
+    >({
       query: (data) => ({
         url: "/auth/2fa/enable",
         method: "POST",
@@ -71,7 +77,10 @@ export const authApi = api.injectEndpoints({
         body: data,
       }),
     }),
-    disable2fa: builder.mutation<TwoFactorDisabledResponse, TwoFactorDisableRequest>({
+    disable2fa: builder.mutation<
+      TwoFactorDisabledResponse,
+      TwoFactorDisableRequest
+    >({
       query: (data) => ({
         url: "/auth/2fa/disable",
         method: "POST",
@@ -81,6 +90,13 @@ export const authApi = api.injectEndpoints({
     submitKyc: builder.mutation<KycResponse, KycRequest>({
       query: (data) => ({
         url: "/auth/kyc",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    getKycUploadUrl: builder.mutation<KycUploadResponse, KycUploadRequest>({
+      query: (data) => ({
+        url: "/auth/kyc/uploads",
         method: "POST",
         body: data,
       }),

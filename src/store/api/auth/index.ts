@@ -11,4 +11,5 @@ export const {
   useVerify2faMutation,
   useDisable2faMutation,
   useSubmitKycMutation,
+  useGetKycUploadUrlMutation,
 } = authApi;

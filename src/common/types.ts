@@ -8,10 +8,7 @@ export type SignInFormData = {
 
 export type SignUpFormData = Omit<RegisterRequest, "phone">;
 
-export type KycFormData = Omit<
-  KycRequest,
-  "documentImageUrl" | "selfieImageUrl"
->;
+export type KycFormData = KycRequest;
 
 // =========================ZOD SCHEMA==========================
 export const SignInSchema = z.object({
@@ -48,6 +45,9 @@ export const KycScmema = z.object({
   country: z.string().nonempty(),
   documentNumber: z.string().min(10),
   documentType: z.enum(["drivers_license", "national_id", "passport"]),
+  documentImageUrl: z.string().optional(),
+  documentBackImageUrl: z.string().optional(),
+  selfieImageUrl: z.string().optional(),
 });
 
 export interface ErrorType {
@@ -168,7 +168,27 @@ export interface KycRequest {
   documentNumber: string;
   selfieImageUrl?: string;
   documentImageUrl?: string;
+  documentBackImageUrl?: string;
 }
+
+export interface KycUploadRequest {
+  fileName: string;
+  contentType: string;
+  documentKind: "document_front" | "document_back" | "selfie";
+}
+
+export interface KycUploadData {
+  uploadId: string;
+  provider: string;
+  storageKey: string;
+  uploadUrl: string;
+  publicUrl: string;
+  method: string;
+  headers: Record<string, string>;
+  expiresAt: string;
+}
+
+export type KycUploadResponse = ApiResponse<KycUploadData>;
 
 export interface KycData {
   id: string;
@@ -179,6 +199,7 @@ export interface KycData {
   documentNumber: string;
   selfieImageUrl?: string;
   documentImageUrl?: string;
+  documentBackImageUrl?: string;
   status: string;
   submittedAt: string;
   reviewedAt?: string | null;

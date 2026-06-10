@@ -1,18 +1,23 @@
 import { AppText } from "@components/shared/app-text";
-import { Dimensions, Pressable, ScrollView, View } from "react-native";
+import { Alert, Dimensions, Pressable, ScrollView, View } from "react-native";
 import { useEffect, useRef, useState } from "react";
 import { Colors } from "@common/colors";
 import { AppButton } from "@components/shared/app-button";
 import { AppTextInput } from "@components/shared/app-text-input";
-import { useSubmitKycMutation } from "@store/api/auth";
+import {
+  useGetKycUploadUrlMutation,
+  useSubmitKycMutation,
+} from "@store/api/auth";
 import Toast from "react-native-toast-message";
 import { formatErrorMessage } from "@common/helpers";
-import { Control, useForm } from "react-hook-form";
+import { Control, useForm, UseFormSetValue, useWatch } from "react-hook-form";
 import { KycFormData, KycScmema } from "@common/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AppDropdown } from "@components/shared/app-dropdown";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { router } from "expo-router";
+import * as ImagePicker from "expo-image-picker";
+import { Image } from "expo-image";
 
 export type KycStage =
   | "identity"
@@ -84,8 +89,8 @@ const stageSubtitleMap: Record<KycStage, string> = {
 
 const stageButtonMap: Record<KycStage, string> = {
   identity: "Continue",
-  documentUpload: "Upload and Continue",
-  selfieUpload: "Upload selfie",
+  documentUpload: "Continue",
+  selfieUpload: "Continue",
   review: "Submit for review",
   resultSuccess: "Start a trade",
   resultFailed: "Resubmit documents",
@@ -97,19 +102,23 @@ export default function KYCVerificationView({
 }: KYCVerificationViewProps) {
   const scrollRef = useRef<ScrollView>(null);
   const [stage, setStage] = useState<KycStage>(initialStage);
-  const [submit, { isLoading }] = useSubmitKycMutation();
-  const {
-    control,
-    getValues,
-    formState: { isValid },
-  } = useForm<KycFormData>({
+  const [submit, { isLoading: isSubmitting }] = useSubmitKycMutation();
+  const [getUploadUrl] = useGetKycUploadUrlMutation();
+  const [isUploading, setIsUploading] = useState(false);
+
+  const { control, getValues, setValue } = useForm<KycFormData>({
     resolver: zodResolver(KycScmema),
     defaultValues: {
       legalName: "",
       country: "",
       documentNumber: "",
+      documentImageUrl: "",
+      documentBackImageUrl: "",
+      selfieImageUrl: "",
     },
   });
+
+  const values = useWatch({ control });
 
   useEffect(() => {
     const index = stageMap[stage] ?? 0;
@@ -119,6 +128,31 @@ export default function KYCVerificationView({
       animated: true,
     });
   }, [stage]);
+
+  const uploadImage = async (
+    uri: string,
+    kind: "document_front" | "document_back" | "selfie"
+  ): Promise<string> => {
+    const fileName = uri.split("/").pop() || "image.png";
+    const contentType = "image/png";
+
+    const uploadInfo = await getUploadUrl({
+      fileName,
+      contentType,
+      documentKind: kind,
+    }).unwrap();
+
+    const response = await fetch(uri);
+    const blob = await response.blob();
+
+    await fetch(uploadInfo.data.uploadUrl, {
+      method: uploadInfo.data.method,
+      headers: uploadInfo.data.headers,
+      body: blob,
+    });
+
+    return uploadInfo.data.publicUrl;
+  };
 
   const onButtonPress = async () => {
     const currentIndex = flow.indexOf(stage);
@@ -130,27 +164,69 @@ export default function KYCVerificationView({
 
     if (currentIndex < flow.length - 1) {
       if (stage === "identity") {
-        if (!isValid) return;
+        if (
+          !values.legalName ||
+          !values.country ||
+          !values.documentNumber ||
+          !values.documentType
+        ) {
+          Toast.show({
+            type: "error",
+            text1: "Validation Error",
+            text2: "Please fill all identity fields",
+          });
+          return;
+        }
+      }
+      if (stage === "documentUpload") {
+        if (!values.documentImageUrl || !values.documentBackImageUrl) {
+          Toast.show({
+            type: "error",
+            text1: "Validation Error",
+            text2: "Please upload both front and back of your document",
+          });
+          return;
+        }
+      }
+      if (stage === "selfieUpload") {
+        if (!values.selfieImageUrl) {
+          Toast.show({
+            type: "error",
+            text1: "Validation Error",
+            text2: "Please upload your selfie",
+          });
+          return;
+        }
       }
       setStage(flow[currentIndex + 1]);
       return;
     }
 
     try {
-      const values = getValues();
+      setIsUploading(true);
+      const formValues = getValues();
+
+      const [frontUrl, backUrl, selfieUrl] = await Promise.all([
+        uploadImage(formValues.documentImageUrl!, "document_front"),
+        uploadImage(formValues.documentBackImageUrl!, "document_back"),
+        uploadImage(formValues.selfieImageUrl!, "selfie"),
+      ]);
 
       await submit({
-        country: values.country,
-        selfieImageUrl: "",
-        documentImageUrl: "",
-        documentNumber: values.documentNumber,
-        legalName: values.legalName,
-        documentType: values.documentType,
+        country: formValues.country,
+        selfieImageUrl: selfieUrl,
+        documentImageUrl: frontUrl,
+        documentBackImageUrl: backUrl,
+        documentNumber: formValues.documentNumber,
+        legalName: formValues.legalName,
+        documentType: formValues.documentType,
       }).unwrap();
       setStage("resultPending");
     } catch (e) {
       const error = formatErrorMessage(e);
       Toast.show({ type: "error", text1: error.error, text2: error.message });
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -179,15 +255,21 @@ export default function KYCVerificationView({
           </View>
 
           <View style={{ width }}>
-            <UploadDocumentStage />
+            <UploadDocumentStage
+              control={control as any}
+              setValue={setValue as any}
+            />
           </View>
 
           <View style={{ width }}>
-            <SelfieUploadStage />
+            <SelfieUploadStage
+              control={control as any}
+              setValue={setValue as any}
+            />
           </View>
 
           <View style={{ width }}>
-            <ReviewStage />
+            <ReviewStage control={control as any} />
           </View>
 
           <View style={{ width }}>
@@ -196,11 +278,7 @@ export default function KYCVerificationView({
         </ScrollView>
       </View>
       <View style={{ paddingHorizontal: 20, marginBottom: 20 }}>
-        <AppButton
-          disabled={stage === "identity" && !isValid}
-          onPress={onButtonPress}
-          loading={isLoading}
-        >
+        <AppButton onPress={onButtonPress} loading={isSubmitting || isUploading}>
           {stageButtonMap[stage]}
         </AppButton>
       </View>
@@ -262,8 +340,70 @@ function IdentityStage({ control }: { control: Control }) {
   );
 }
 
-function UploadDocumentStage() {
+function UploadDocumentStage({
+  control,
+  setValue,
+}: {
+  control: Control<KycFormData>;
+  setValue: UseFormSetValue<KycFormData>;
+}) {
   const [view, setView] = useState<"front" | "back">("front");
+  const documentImageUrl = useWatch({
+    control,
+    name: "documentImageUrl",
+  });
+  const documentBackImageUrl = useWatch({
+    control,
+    name: "documentBackImageUrl",
+  });
+
+  const currentImage =
+    view === "front" ? documentImageUrl : documentBackImageUrl;
+
+  const handleImageSelection = async (source: "camera" | "gallery") => {
+    const options: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 1,
+    };
+
+    let result: ImagePicker.ImagePickerResult;
+
+    if (source === "camera") {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert(
+          "Permission Denied",
+          "Camera permission is required to take photos."
+        );
+        return;
+      }
+      result = await ImagePicker.launchCameraAsync(options);
+    } else {
+      result = await ImagePicker.launchImageLibraryAsync(options);
+    }
+
+    if (!result.canceled) {
+      if (view === "front") {
+        setValue("documentImageUrl", result.assets[0].uri);
+      } else {
+        setValue("documentBackImageUrl", result.assets[0].uri);
+      }
+    }
+  };
+
+  const pickImage = () => {
+    Alert.alert(
+      "Select Image Source",
+      "Choose how you want to upload your document",
+      [
+        { text: "Camera", onPress: () => handleImageSelection("camera") },
+        { text: "Gallery", onPress: () => handleImageSelection("gallery") },
+        { text: "Cancel", style: "cancel" },
+      ]
+    );
+  };
 
   return (
     <View style={{ gap: 16, marginHorizontal: 20 }}>
@@ -290,21 +430,48 @@ function UploadDocumentStage() {
       </View>
 
       <Pressable
-        onPress={() => {}}
+        onPress={pickImage}
         style={{
-          height: 180,
+          height: 220,
           borderRadius: 12,
           backgroundColor: Colors.background,
           alignItems: "center",
           justifyContent: "center",
+          overflow: "hidden",
         }}
       >
-        <AppText variant="bold">
-          Tap to upload {view === "front" ? "front" : "back"} of document
-        </AppText>
-        <AppText style={{ marginTop: 6 }} color={Colors.onSurface}>
-          Take a clear photo or upload from gallery
-        </AppText>
+        {currentImage ? (
+          <>
+            <Image
+              source={{ uri: currentImage }}
+              style={{ width: "100%", height: "100%" }}
+            />
+            <View
+              style={{
+                position: "absolute",
+                bottom: 0,
+                left: 0,
+                right: 0,
+                backgroundColor: "rgba(0,0,0,0.5)",
+                paddingVertical: 8,
+                alignItems: "center",
+              }}
+            >
+              <AppText size={12} color={Colors.onSecondary} variant="bold">
+                Tap to change {view} photo
+              </AppText>
+            </View>
+          </>
+        ) : (
+          <>
+            <AppText variant="bold">
+              Tap to upload {view === "front" ? "front" : "back"} of document
+            </AppText>
+            <AppText style={{ marginTop: 6 }} color={Colors.onSecondary}>
+              Take a clear photo or upload from gallery
+            </AppText>
+          </>
+        )}
       </Pressable>
 
       <View
@@ -327,9 +494,104 @@ function UploadDocumentStage() {
   );
 }
 
-function SelfieUploadStage() {
+function SelfieUploadStage({
+  control,
+  setValue,
+}: {
+  control: Control<KycFormData>;
+  setValue: UseFormSetValue<KycFormData>;
+}) {
+  const selfieImageUrl = useWatch({ control, name: "selfieImageUrl" });
+
+  const handleImageSelection = async (source: "camera" | "gallery") => {
+    const options: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 1,
+    };
+
+    let result: ImagePicker.ImagePickerResult;
+
+    if (source === "camera") {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert(
+          "Permission Denied",
+          "Camera permission is required to take photos."
+        );
+        return;
+      }
+      result = await ImagePicker.launchCameraAsync(options);
+    } else {
+      result = await ImagePicker.launchImageLibraryAsync(options);
+    }
+
+    if (!result.canceled) {
+      setValue("selfieImageUrl", result.assets[0].uri);
+    }
+  };
+
+  const pickImage = () => {
+    Alert.alert(
+      "Select Image Source",
+      "Choose how you want to upload your selfie",
+      [
+        { text: "Camera", onPress: () => handleImageSelection("camera") },
+        { text: "Gallery", onPress: () => handleImageSelection("gallery") },
+        { text: "Cancel", style: "cancel" },
+      ]
+    );
+  };
+
   return (
-    <View style={{ marginHorizontal: 20 }}>
+    <View style={{ marginHorizontal: 20, gap: 24 }}>
+      <Pressable
+        onPress={pickImage}
+        style={{
+          height: 220,
+          borderRadius: 12,
+          backgroundColor: Colors.background,
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        }}
+      >
+        {selfieImageUrl ? (
+          <>
+            <Image
+              source={{ uri: selfieImageUrl }}
+              style={{ width: "100%", height: "100%" }}
+            />
+            <View
+              style={{
+                position: "absolute",
+                bottom: 0,
+                left: 0,
+                right: 0,
+                backgroundColor: "rgba(0,0,0,0.5)",
+                paddingVertical: 8,
+                alignItems: "center",
+              }}
+            >
+              <AppText size={12} color={Colors.onPrimary} variant="bold">
+                Tap to change selfie
+              </AppText>
+            </View>
+          </>
+        ) : (
+          <>
+            <FontAwesome6
+              name="camera"
+              size={40}
+              color={Colors.onSurface}
+              style={{ marginBottom: 12 }}
+            />
+            <AppText variant="bold">Tap to take or upload a selfie</AppText>
+          </>
+        )}
+      </Pressable>
+
       <View style={{ gap: 12 }}>
         {[
           "Good Lighting",
@@ -343,15 +605,26 @@ function SelfieUploadStage() {
   );
 }
 
-function ReviewStage() {
+function ReviewStage({ control }: { control: Control<KycFormData> }) {
+  const values = useWatch({ control });
   return (
     <View style={{ marginHorizontal: 20, gap: 32 }}>
       <View style={{ gap: 12 }}>
-        <ReviewInfoCard title="Legal name" subtitle="" />
-        <ReviewInfoCard title="Country" subtitle="" />
-        <ReviewInfoCard title="Document" subtitle="" />
-        <ReviewInfoCard title="Document image" subtitle="Uploaded" />
-        <ReviewInfoCard title="Selfie image" subtitle="Uploaded" />
+        <ReviewInfoCard title="Legal name" subtitle={values.legalName || ""} />
+        <ReviewInfoCard title="Country" subtitle={values.country || ""} />
+        <ReviewInfoCard title="Document" subtitle={values.documentType || ""} />
+        <ReviewInfoCard
+          title="Document (Front)"
+          subtitle={values.documentImageUrl ? "Uploaded" : "Not uploaded"}
+        />
+        <ReviewInfoCard
+          title="Document (Back)"
+          subtitle={values.documentBackImageUrl ? "Uploaded" : "Not uploaded"}
+        />
+        <ReviewInfoCard
+          title="Selfie image"
+          subtitle={values.selfieImageUrl ? "Uploaded" : "Not uploaded"}
+        />
       </View>
       <InfoCard body="After submission your status changes to pending and trade/withdraw remain locked until approved." />
     </View>
