@@ -78,7 +78,7 @@ export default function OtpScreen() {
       const code = getValues("code");
       await verifyOtp({ email, code }).unwrap();
       const {
-        data: { token, user },
+        data: { token, user, refreshToken },
       } = await register({
         email,
         phone,
@@ -86,7 +86,7 @@ export default function OtpScreen() {
         password,
       }).unwrap();
 
-      dispatch(setCredentials({ user, token }));
+      dispatch(setCredentials({ user, token, refreshToken }));
 
       router.push("/account-created");
     } catch (e) {

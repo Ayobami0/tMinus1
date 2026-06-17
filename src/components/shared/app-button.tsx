@@ -6,7 +6,7 @@ import { SvgProps } from "react-native-svg";
 import { AppCircularLoader } from "./app-loader";
 
 export type AppButtonProps = TouchableOpacityProps & {
-  variant?: "default" | "secondary" | "outline" | "plain";
+  variant?: "default" | "secondary" | "outline" | "plain" | "error";
   icon?: FC<SvgProps>;
   loading?: boolean;
 };
@@ -62,6 +62,10 @@ const styles = StyleSheet.create({
   },
   secondary: {
     backgroundColor: Colors.secondary,
+    color: Colors.onSecondary,
+  },
+  error: {
+    backgroundColor: Colors.error,
     color: Colors.onSecondary,
   },
   outline: {

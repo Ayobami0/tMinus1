@@ -8,6 +8,7 @@ import {
   DepositResponse,
   WithdrawalRequest,
   WithdrawalResponse,
+  GetTransactionQuery,
 } from "@common/types";
 import { api } from "../api";
 
@@ -29,10 +30,10 @@ export const walletApi = api.injectEndpoints({
         url: `/wallet/deposit-addresses/${symbol}`,
       }),
     }),
-    getTransactions: builder.query<TransactionListResponse, { status?: string } | void>({
+    getTransactions: builder.query<TransactionListResponse, GetTransactionQuery | undefined>({
       query: (params) => ({
         url: "/wallet/transactions",
-        params: params ? { status: params.status } : undefined,
+        params: params,
       }),
     }),
     getTransactionDetail: builder.query<TransactionResponse, string>({

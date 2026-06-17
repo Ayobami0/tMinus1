@@ -87,6 +87,12 @@ export const authApi = api.injectEndpoints({
         body: data,
       }),
     }),
+    regenerate2faCodes: builder.mutation<TwoFactorEnabledResponse, void>({
+      query: () => ({
+        url: "/auth/2fa/recovery-codes/regenerate",
+        method: "POST",
+      }),
+    }),
     submitKyc: builder.mutation<KycResponse, KycRequest>({
       query: (data) => ({
         url: "/auth/kyc",
@@ -97,6 +103,13 @@ export const authApi = api.injectEndpoints({
     getKycUploadUrl: builder.mutation<KycUploadResponse, KycUploadRequest>({
       query: (data) => ({
         url: "/auth/kyc/uploads",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    refreshToken: builder.mutation<AuthResponse, { refreshToken: string }>({
+      query: (data) => ({
+        url: "/auth/refresh",
         method: "POST",
         body: data,
       }),

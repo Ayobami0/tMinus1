@@ -11,7 +11,6 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, TouchableOpacity, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 
 export type ProfileViewProps = {
   isEditing?: boolean;
@@ -44,10 +43,6 @@ export default function ProfileView({
     }
   }, [initialFocus]);
 
-  const onSettings = () => {
-    router.push("/settings");
-  };
-
   return (
     <AppScreenView
       useViewAsScrollView
@@ -60,24 +55,7 @@ export default function ProfileView({
             end={{ x: 0, y: 1 }}
             style={{ height: 175 }}
           >
-            <AppHeader
-              transparent
-              onlyShowBackButton
-              showTitle
-              title={title}
-              actions={
-                !isEditing ? (
-                  <View>
-                    <FontAwesome
-                      name="cog"
-                      size={24}
-                      color={Colors.outlined}
-                      onPress={onSettings}
-                    />
-                  </View>
-                ) : null
-              }
-            />
+            <AppHeader transparent onlyShowBackButton showTitle title={title} />
           </LinearGradient>
           <View
             style={{

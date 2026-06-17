@@ -1,16 +1,27 @@
 import { Colors } from "@common/colors";
 import AssetCard from "@components/feature/markets/asset_card";
-import { EssentialsAddCoinSvg } from "@components/icons";
+import { EssentialsAddCoinSvg, Property1SearchProperty2TiconSvg } from "@components/icons";
 import { AppCircularLoader } from "@components/shared/app-loader";
 import { AppSeparatedView } from "@components/shared/app-separated-view";
 import { AppText } from "@components/shared/app-text";
 import { AppScreenView } from "@components/shared/app-view";
 import TabHeader from "@components/shared/tab-header";
 import { useGetAssetsQuery } from "@store/api/market";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, View, TextInput } from "react-native";
 
 export default function Markets() {
   const { data, isLoading } = useGetAssetsQuery({}, { pollingInterval: 2000 });
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredData = data?.data.filter((asset) => {
+    if (!searchQuery) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      asset.name.toLowerCase().includes(query) ||
+      asset.symbol.toLowerCase().includes(query)
+    );
+  });
 
   return (
     <AppScreenView
@@ -19,17 +30,37 @@ export default function Markets() {
       header={<TabHeader />}
       padding={{ horizontal: 20, top: 20, bottom: 80 }}
     >
+      <View style={styles.searchContainer}>
+        <Property1SearchProperty2TiconSvg color={Colors.outlined} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search coin..."
+          placeholderTextColor={Colors.disabled}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      </View>
+
       {isLoading ? (
-        <View>
+        <View style={{ marginTop: 20 }}>
           <AppCircularLoader />
         </View>
       ) : (
         <View style={styles.container}>
           <AppSeparatedView>
-            {data?.data.map((e, i) => (
+            {filteredData?.map((e, i) => (
               <AssetCard key={i} asset={e} />
             ))}
           </AppSeparatedView>
+          
+          {filteredData?.length === 0 && (
+            <View style={styles.emptyContainer}>
+              <AppText color={Colors.outlined}>No assets found matching "{searchQuery}"</AppText>
+            </View>
+          )}
+
           <Pressable style={styles.addButton} onPress={() => {}}>
             <EssentialsAddCoinSvg />
             <AppText color={Colors.outlined}>Add Favorite</AppText>
@@ -43,6 +74,27 @@ export default function Markets() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    marginTop: 16,
+  },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    height: 48,
+    gap: 12,
+  },
+  searchInput: {
+    flex: 1,
+    color: Colors.onBackground,
+    fontFamily: "NeueMontreal-Regular",
+    fontSize: 15,
+    height: "100%",
+  },
+  emptyContainer: {
+    padding: 32,
+    alignItems: "center",
   },
   addButton: {
     marginTop: 20,

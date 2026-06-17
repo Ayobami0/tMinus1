@@ -40,6 +40,22 @@ export const OtpSchema = z.object({
   code: z.string().regex(/^[0-9]{6}$/, "OTP code must be 6 digits"),
 });
 
+export const UpdatePinSchema = z
+  .object({
+    currentPin: z.string().length(4, "PIN must be 4 digits"),
+    newPin: z.string().length(4, "PIN must be 4 digits"),
+    confirmPin: z.string().length(4, "PIN must be 4 digits"),
+  })
+  .refine((data) => data.newPin === data.confirmPin, {
+    message: "PINs do not match",
+    path: ["confirmPin"],
+  });
+
+export const Disable2faSchema = z.object({
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  code: z.string().min(6, "Code must be at least 6 characters"),
+});
+
 export const KycScmema = z.object({
   legalName: z.string().nonempty(),
   country: z.string().nonempty(),
@@ -101,16 +117,31 @@ export interface RegisterRequest {
 }
 
 export interface LoginRequest {
-  email: string;
+  identifier: string;
   password: string;
+  loginType: string;
 }
 
 export interface AuthData {
   user: User;
   token: string;
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+  expiresAt: string;
+  expiresInSeconds: number;
+  refreshTokenExpiresAt: string;
+  requiresTwoFactor: false;
 }
 
-export type AuthResponse = ApiResponse<AuthData>;
+export interface Auth2FAData {
+  requiresTwoFactor: boolean;
+  challengeId: string;
+  attemptsRemaining: number;
+  expiresAt: string;
+}
+
+export type AuthResponse = ApiResponse<AuthData | Auth2FAData>;
 
 export interface OtpRequest {
   email: string;
@@ -145,6 +176,8 @@ export interface TwoFactorEnableRequest {
 }
 export interface TwoFactorStatusData {
   enabled: boolean;
+  recoveryCodes?: string[];
+  recoveryCodeCount?: number;
 }
 export type TwoFactorEnabledResponse = ApiResponse<TwoFactorStatusData>;
 export type TwoFactorDisabledResponse = ApiResponse<TwoFactorStatusData>;
@@ -325,11 +358,23 @@ export type DepositAddressesResponse = ApiResponse<DepositAddress[]> & {
 };
 export type DepositAddressResponse = ApiResponse<DepositAddress>;
 
+export type TransactionStatus =
+  | "pending"
+  | "completed"
+  | "failed"
+  | "cancelled";
+export type TransactionType =
+  | "deposit"
+  | "withdrawal"
+  | "buy"
+  | "sell"
+  | "swap";
+
 export interface TransactionData {
   id: string;
   userId: string;
-  type: "deposit" | "withdrawal" | "buy" | "sell" | "swap";
-  status: "pending" | "completed" | "failed" | "cancelled";
+  type: TransactionType;
+  status: TransactionStatus;
   fromAsset: string;
   toAsset: string;
   fromAmount: number;
@@ -340,6 +385,12 @@ export interface TransactionData {
   note?: string;
   createdAt: string;
   completedAt?: string;
+}
+export interface GetTransactionQuery {
+  status?: TransactionStatus;
+  type?: TransactionType;
+  page?: number;
+  limit?: number;
 }
 export type TransactionResponse = ApiResponse<TransactionData>;
 export type TransactionListResponse = ApiResponse<TransactionData[]> & {
@@ -474,3 +525,28 @@ export interface MarketTrade {
   side: "buy" | "sell";
 }
 export type MarketTradesResponse = ApiResponse<MarketTrade[]> & { meta?: any };
+
+export interface PriceAlertRequest {
+  assetSymbol: string;
+  targetPriceUsd: number;
+  direction: "above" | "below";
+  isActive?: boolean;
+}
+
+export interface PriceAlert extends PriceAlertRequest {
+  id: string;
+  userId: "usr_student";
+  assetSymbol: "BTC";
+  direction: "above";
+  targetPriceUsd: number;
+  isActive: boolean;
+  triggeredAt?: string;
+  createdAt: string;
+  asset: {
+    symbol: string;
+    name: string;
+  };
+}
+
+export type PriceAlertResponse = ApiResponse<PriceAlert>;
+export type PriceAlertsResponse = ApiResponse<PriceAlert[]>;

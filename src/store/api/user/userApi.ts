@@ -11,6 +11,9 @@ import {
   NotificationsResponse,
   NotificationResponse,
   ApiResponse,
+  PriceAlertsResponse,
+  PriceAlertResponse,
+  PriceAlertRequest,
 } from "@common/types";
 import { api } from "../api";
 
@@ -75,6 +78,31 @@ export const userApi = api.injectEndpoints({
     getNotifications: builder.query<NotificationsResponse, void>({
       query: () => ({
         url: "/me/notifications",
+      }),
+    }),
+    getPriceAlerts: builder.query<PriceAlertsResponse, void>({
+      query: () => ({
+        url: "/me/price-alerts",
+      }),
+    }),
+    createPriceAlert: builder.mutation<PriceAlertResponse, PriceAlertRequest>({
+      query: (data) => ({
+        url: "/me/price-alerts",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    deletePriceAlertById: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/me/price-alerts/${id}`,
+        method: "DELETE",
+      }),
+    }),
+    updatePriceAlertById: builder.mutation<PriceAlertResponse, { id: string; data: PriceAlertRequest }>({
+      query: ({ id, data }) => ({
+        url: `/me/price-alerts/${id}`,
+        method: "PATCH",
+        body: data,
       }),
     }),
     markNotificationAsRead: builder.mutation<NotificationResponse, string>({

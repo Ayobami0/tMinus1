@@ -2,11 +2,11 @@ import { Colors } from "@common/colors";
 import { FingerprintProperty1OnSvg } from "@components/icons";
 import { AppButton } from "@components/shared/app-button";
 import { AppText } from "@components/shared/app-text";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SocialAuthButton } from "./social-auth-button";
 import { AppDivider } from "@components/shared/app-divider";
 import { AppTextInput } from "@components/shared/app-text-input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -19,9 +19,11 @@ import { router } from "expo-router";
 import Toast from "react-native-toast-message";
 import { formatErrorMessage } from "@common/helpers";
 import { setIntitialFormData } from "@store/registration/registrationSlice";
-import { useAppDispatch } from "@store/hooks";
+import { useAppDispatch, useAppSelector } from "@store/hooks";
 import { setCredentials } from "@store/session/sessionSlice";
 import { useLoginMutation } from "@store/api/auth";
+import { AppStore, AppStoreKeys } from "@common/storage";
+import * as LocalAuthentication from "expo-local-authentication";
 
 type SignInMethod = "email" | "mobile";
 
@@ -108,7 +110,7 @@ export function SignUpView() {
 }
 
 export function SignInView() {
-  const { control, handleSubmit } = useForm<SignInFormData>({
+  const { control, handleSubmit, } = useForm<SignInFormData>({
     resolver: zodResolver(SignInSchema),
     defaultValues: {
       emailOrMobile: "",
@@ -119,13 +121,65 @@ export function SignInView() {
   const [signInMethod, setSignInMethod] = useState<SignInMethod>("email");
   const [login, { isLoading }] = useLoginMutation();
 
+
+  const handleBiometricLogin = async () => {
+    try {
+      const identifier = await AppStore.getItem(
+        AppStoreKeys.BIOMETRIC_IDENTIFIER,
+      );
+      const password = await AppStore.getItem(AppStoreKeys.BIOMETRIC_PASSWORD);
+
+      if (identifier && password) {
+        const hasHardware = await LocalAuthentication.hasHardwareAsync();
+        const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+
+        if (hasHardware && isEnrolled) {
+          const result = await LocalAuthentication.authenticateAsync({
+            promptMessage: "Sign in with Biometrics",
+          });
+
+          if (result.success) {
+            onSubmit({ emailOrMobile: identifier, password });
+          }
+        }
+      }
+    } catch (e) {
+      console.error("Biometric login failed", e);
+    }
+  };
+
   const onSubmit = async ({ emailOrMobile, password }: SignInFormData) => {
     try {
-      const {
-        data: { token, user },
-      } = await login({ email: emailOrMobile, password }).unwrap();
+      const { data } = await login({
+        identifier: emailOrMobile,
+        password,
+        loginType: signInMethod,
+      }).unwrap();
 
-      await dispatch(setCredentials({ user, token })).unwrap();
+      if (data.requiresTwoFactor) {
+        // @ts-ignore
+        router.replace(`/(auth)/2fa-verify?challengeId=${data.challengeId}`);
+        return;
+      }
+
+      //@ts-ignore
+      const { token, user, refreshToken } = data;
+
+      // Store credentials for biometrics if enabled
+      if (user.settings.biometricEnabled) {
+        await AppStore.setItem(
+          AppStoreKeys.BIOMETRIC_IDENTIFIER,
+          emailOrMobile,
+        );
+        await AppStore.setItem(AppStoreKeys.BIOMETRIC_PASSWORD, password);
+      } else {
+        await AppStore.removeItems([
+          AppStoreKeys.BIOMETRIC_IDENTIFIER,
+          AppStoreKeys.BIOMETRIC_PASSWORD,
+        ]);
+      }
+
+      await dispatch(setCredentials({ user, token, refreshToken })).unwrap();
       router.replace("/home");
     } catch (e) {
       const error = formatErrorMessage(e);
@@ -202,7 +256,8 @@ export function SignInView() {
           <SocialAuthButton type="Facebook" />
           <SocialAuthButton type="Google" />
         </View>
-        <View
+        <Pressable
+          onPress={handleBiometricLogin}
           style={{
             alignItems: "center",
             justifyContent: "center",
@@ -214,7 +269,7 @@ export function SignInView() {
           <AppText size={14} color={Colors.outlined}>
             Use fingerprint instead?
           </AppText>
-        </View>
+        </Pressable>
       </View>
     </ScrollView>
   );

@@ -1,6 +1,6 @@
 import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
 import { useEffect, useRef, useState } from "react";
-import { close } from "@store/bottom-sheet/bottomSheetSlice";
+import { close, open } from "@store/bottom-sheet/bottomSheetSlice";
 import { useAppDispatch, useAppSelector } from "@store/hooks";
 import { AppText } from "@components/shared/app-text";
 import { Colors } from "@common/colors";
@@ -19,6 +19,11 @@ import Toast from "react-native-toast-message";
 import { formatErrorMessage } from "@common/helpers";
 import { Asset } from "@common/types";
 import { useGetWalletQuery } from "@store/api/wallet";
+import { useRouter } from "expo-router";
+import { useGetAssetsQuery } from "@store/api/market/marketApi";
+import { AppDropdown } from "@components/shared/app-dropdown";
+import { useForm } from "react-hook-form";
+import { AppTextInput } from "@components/shared/app-text-input";
 
 export function TradeBottomSheet() {
   const dispatch = useAppDispatch();
@@ -40,7 +45,7 @@ export function TradeBottomSheet() {
     <BottomSheet
       ref={ref}
       index={-1}
-      snapPoints={["30%", "70%"]}
+      snapPoints={["30%", "85%"]}
       enableOverDrag={false}
       enablePanDownToClose
       backgroundStyle={{ backgroundColor: Colors.surface }}
@@ -60,30 +65,95 @@ export function TradeBottomSheet() {
 }
 
 function TradeQuoteSheet({
-  action,
+  action: initialAction,
   asset,
 }: {
   asset: { from?: Asset; to?: Asset };
-  action: "buy" | "sell";
+  action: "buy" | "sell" | "swap";
 }) {
+  const [action, setAction] = useState(initialAction);
   const [createQuote, { isLoading }] = useCreateQuoteMutation();
-  const { data, isLoading: isWalletLoading } = useGetWalletQuery();
+  const { data: walletData, isLoading: isWalletLoading } = useGetWalletQuery();
+  const { data: assetsData } = useGetAssetsQuery();
   const [quantity, setQuantity] = useState(0);
+  const router = useRouter();
+  const dispatch = useAppDispatch();
 
-  const quantitySwapable =
-    data?.data.portfolioValueUsd ?? 0 / (asset.from?.priceUsd ?? 1);
+  const { control, watch, setValue } = useForm<any>({
+    defaultValues: {
+      fromAssetSymbol:
+        initialAction === "buy" ? "USDT" : asset.from?.symbol || "BTC",
+      toAssetSymbol:
+        initialAction === "sell" ? "USDT" : asset.from?.symbol || "BTC",
+      amount: "0",
+    },
+  });
+
+  useEffect(() => {
+    setAction(initialAction);
+    if (initialAction === "buy") {
+      setValue("fromAssetSymbol", "USDT");
+      setValue("toAssetSymbol", asset.from?.symbol || "BTC");
+    } else if (initialAction === "sell") {
+      setValue("fromAssetSymbol", asset.from?.symbol || "BTC");
+      setValue("toAssetSymbol", "USDT");
+    }
+  }, [initialAction, asset.from, setValue]);
+
+  const fromAssetSymbol = watch("fromAssetSymbol");
+  const toAssetSymbol = watch("toAssetSymbol");
+  const amount = watch("amount");
+
+  const selectedFromAsset = assetsData?.data.find(
+    (a) => a.symbol === fromAssetSymbol,
+  );
+  const selectedToAsset = assetsData?.data.find(
+    (a) => a.symbol === toAssetSymbol,
+  );
+
+  const availableBalance =
+    walletData?.data.wallet.balances.find(
+      (b) => b.assetSymbol === fromAssetSymbol,
+    )?.available || 0;
+
+  const quantitySwapable = availableBalance;
 
   const generateQuote = async () => {
+    const finalAmount = action === "swap" ? Number(amount) : quantity;
+    if (finalAmount <= 0) {
+      Toast.show({
+        type: "error",
+        text1: "Error",
+        text2: "Please enter a valid amount",
+      });
+      return;
+    }
+
     try {
-      const { data: quote } = await createQuote({
-        type: action === "buy" ? "buy" : "sell",
-        fromAmount: quantity,
-        fromAsset: asset.from?.symbol ?? action === "sell" ? "BTC" : "USDT",
-        toAsset: asset.to?.symbol ?? action === "buy" ? "BTC" : "USDT",
+      const response = await createQuote({
+        type: action,
+        fromAmount: finalAmount,
+        fromAsset: fromAssetSymbol,
+        toAsset: toAssetSymbol,
       }).unwrap();
-      console.log(quote);
+
+      const quote = response.data;
+      dispatch(close());
+
+      router.push({
+        pathname: "/quotation",
+        params: {
+          quoteId: quote.id,
+          fromAsset: quote.fromAsset,
+          toAsset: quote.toAsset,
+          fromAmount: quote.fromAmount,
+          toAmount: quote.toAmount,
+          rate: quote.rate,
+          expiresAt: quote.expiresAt,
+          type: action,
+        },
+      });
     } catch (e) {
-      console.log(e);
       const error = formatErrorMessage(e);
       Toast.show({
         type: "error",
@@ -93,8 +163,67 @@ function TradeQuoteSheet({
     }
   };
 
+  const switchMode = (newMode: "buy" | "sell" | "swap") => {
+    setAction(newMode);
+    if (newMode === "buy") {
+      setValue("fromAssetSymbol", "USDT");
+      setValue("toAssetSymbol", asset.from?.symbol || "BTC");
+    } else if (newMode === "sell") {
+      setValue("fromAssetSymbol", asset.from?.symbol || "BTC");
+      setValue("toAssetSymbol", "USDT");
+    }
+  };
+
+  const assetOptions =
+    assetsData?.data.map((a) => ({
+      label: `${a.name} (${a.symbol})`,
+      value: a.symbol,
+    })) || [];
+
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 12, paddingBottom: 20 }}>
+      <View style={styles.headerButtons}>
+        <TouchableOpacity
+          style={[
+            styles.modeButton,
+            action === "buy" && styles.modeButtonActive,
+          ]}
+          onPress={() => switchMode("buy")}
+        >
+          <AppText
+            color={action === "buy" ? Colors.onPrimary : Colors.disabled}
+          >
+            Buy
+          </AppText>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.modeButton,
+            action === "sell" && styles.modeButtonActive,
+          ]}
+          onPress={() => switchMode("sell")}
+        >
+          <AppText
+            color={action === "sell" ? Colors.onPrimary : Colors.disabled}
+          >
+            Sell
+          </AppText>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.modeButton,
+            action === "swap" && styles.modeButtonActive,
+          ]}
+          onPress={() => switchMode("swap")}
+        >
+          <AppText
+            color={action === "swap" ? Colors.onPrimary : Colors.disabled}
+          >
+            Swap
+          </AppText>
+        </TouchableOpacity>
+      </View>
+
       <View
         style={[
           globalStyles.alignEnd,
@@ -108,52 +237,95 @@ function TradeQuoteSheet({
       >
         <AppText size={14}>AVAILABLE:</AppText>
         <AppText size={14} color={Colors.onSecondary}>
-          {isWalletLoading ? "Loading..." : data?.data.portfolioValueUsd}
+          {isWalletLoading ? "Loading..." : availableBalance.toFixed(8)}
         </AppText>
-        <AppText size={14}>USDT</AppText>
+        <AppText size={14}>{fromAssetSymbol}</AppText>
       </View>
       <AppDivider color={Colors.hairlineBorder} />
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          backgroundColor: Colors.background,
-          marginHorizontal: 16,
-          paddingVertical: 20,
-          borderRadius: 16,
-          padding: 5,
-          paddingLeft: 16,
-        }}
-      >
-        <AppText>Price:</AppText>
-        <AppText style={styles.value}>
-          {asset.from?.priceUsd.toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
-        </AppText>
-      </View>
 
-      <QuantitySelector
-        initialQuantity={quantitySwapable}
-        maxValue={quantitySwapable}
-        onQuantityChange={(q) => setQuantity(q)}
-      />
+      {action === "swap" ? (
+        <View style={{ gap: 16, paddingHorizontal: 16 }}>
+          <AppDropdown
+            control={control}
+            name="fromAssetSymbol"
+            label="From"
+            options={assetOptions}
+          />
+          <AppDropdown
+            control={control}
+            name="toAssetSymbol"
+            label="To"
+            options={assetOptions}
+          />
+          <AppTextInput
+            control={control}
+            name="amount"
+            label="Amount"
+            placeholder="0.00"
+            keyboardType="decimal-pad"
+          />
+        </View>
+      ) : (
+        <>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              backgroundColor: Colors.background,
+              marginHorizontal: 16,
+              paddingVertical: 20,
+              borderRadius: 16,
+              padding: 5,
+              paddingLeft: 16,
+            }}
+          >
+            <AppText>Price:</AppText>
+            <AppText style={styles.value}>
+              {(
+                selectedFromAsset?.priceUsd ||
+                selectedToAsset?.priceUsd ||
+                asset.from?.priceUsd ||
+                0
+              ).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </AppText>
+          </View>
+
+          <QuantitySelector
+            initialQuantity={quantity}
+            maxValue={quantitySwapable}
+            onQuantityChange={(q) => setQuantity(q)}
+          />
+        </>
+      )}
 
       <View
         style={[
           globalStyles.row,
           globalStyles.alignEnd,
-          { marginHorizontal: 16 },
+          { marginHorizontal: 16, marginTop: 8 },
         ]}
       >
-        <AppText size={14}>TOTAL:</AppText>
+        <AppText size={14}>ESTIMATED TOTAL:</AppText>
+        <AppText size={14} color={Colors.onSecondary} style={{ marginLeft: 4 }}>
+          {action === "swap"
+            ? (
+                (Number(amount) * (selectedFromAsset?.priceUsd || 0)) /
+                (selectedToAsset?.priceUsd || 1)
+              ).toFixed(8)
+            : action === "buy"
+              ? (quantity * (selectedToAsset?.priceUsd || asset.from?.priceUsd || 0)).toFixed(2)
+              : (quantity * (selectedFromAsset?.priceUsd || asset.from?.priceUsd || 0)).toFixed(2)}{" "}
+          {action === "swap" ? toAssetSymbol : "USDT"}
+        </AppText>
       </View>
 
       <AppButton
         loading={isLoading}
-        style={{ marginHorizontal: 16, marginVertical: 30 }}
+        style={{ marginHorizontal: 16, marginVertical: 20 }}
         variant="outline"
         onPress={generateQuote}
       >
@@ -163,44 +335,9 @@ function TradeQuoteSheet({
   );
 }
 
-function ActionButtons({
-  onIncrement,
-  onDecrement,
-}: {
-  onIncrement: () => void;
-  onDecrement: () => void;
-}) {
-  return (
-    <View style={{ flexDirection: "row" }}>
-      <TouchableOpacity
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          borderBottomLeftRadius: 16,
-          borderTopLeftRadius: 16,
-          padding: 8,
-        }}
-      >
-        <EssentialsAddSvg color={Colors.outlined} />
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          borderBottomRightRadius: 16,
-          borderTopRightRadius: 16,
-          padding: 8,
-        }}
-      >
-        <EssentialsMinusSvg color={Colors.outlined} />
-      </TouchableOpacity>
-    </View>
-  );
-}
-
 const PERCENTAGES = [25, 50, 75, 100];
 
-export default function QuantitySelector({
+export function QuantitySelector({
   maxValue,
   initialQuantity,
   onQuantityChange,
@@ -209,24 +346,29 @@ export default function QuantitySelector({
   initialQuantity?: number;
   onQuantityChange?: (quantity: number) => void;
 }) {
-  const [quantity, setQuantity] = useState(initialQuantity ?? (maxValue ?? 0) * 0.5);
-  const [activePercent, setActivePercent] = useState<number | null>(50);
+  const [quantity, setQuantity] = useState(initialQuantity ?? 0);
+  const [activePercent, setActivePercent] = useState<number | null>(null);
 
   const handlePercent = (pct: number) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setQuantity((pct / 100) * (maxValue ?? 0));
+    const newQuantity = (pct / 100) * (maxValue ?? 0);
+    setQuantity(newQuantity);
+    onQuantityChange?.(newQuantity);
     setActivePercent(pct);
   };
 
   const handleIncrement = () => {
-    const newQuantity = Math.min(quantity + (maxValue ?? 0) * 0.01, maxValue ?? 0);
+    const newQuantity = Math.min(
+      quantity + (maxValue ?? 1) * 0.01,
+      maxValue ?? 1,
+    );
     setQuantity(newQuantity);
     onQuantityChange?.(newQuantity);
     setActivePercent(null);
   };
 
   const handleDecrement = () => {
-    const newQuantity = Math.max(quantity - (maxValue ?? 0) * 0.01, 0);
+    const newQuantity = Math.max(quantity - (maxValue ?? 1) * 0.01, 0);
     setQuantity(newQuantity);
     onQuantityChange?.(newQuantity);
     setActivePercent(null);
@@ -239,7 +381,7 @@ export default function QuantitySelector({
         <AppText style={styles.value}>
           {quantity.toLocaleString("en-US", {
             minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
+            maximumFractionDigits: 8,
           })}
         </AppText>
         <View style={styles.buttonGroup}>
@@ -302,6 +444,22 @@ export default function QuantitySelector({
 }
 
 const styles = StyleSheet.create({
+  headerButtons: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    gap: 12,
+    marginBottom: 12,
+  },
+  modeButton: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderRadius: 12,
+    backgroundColor: Colors.background,
+  },
+  modeButtonActive: {
+    backgroundColor: Colors.primary,
+  },
   quantitySelector: {
     alignItems: "stretch",
     backgroundColor: Colors.background,

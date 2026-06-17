@@ -92,7 +92,11 @@ export default function TabHeader({
               >
                 <Property1ScanProperty2TiconSvg />
               </Pressable>
-              <Pressable>
+              <Pressable
+                onPress={() => {
+                  router.push("/(tab)/home/notification");
+                }}
+              >
                 <Property1NotifProperty2TiconSvg />
               </Pressable>
             </View>

@@ -66,7 +66,9 @@ export default function Wallet() {
           </Pressable>
         </View>
         <View style={{ flexDirection: "row", gap: 8, paddingTop: 56 }}>
-          <AppButton>Deposit</AppButton>
+          <AppButton onPress={() => router.push("/(tab)/wallet/deposit")}>
+            Deposit
+          </AppButton>
           <AppButton variant="secondary">Withdraw</AppButton>
           <AppButton variant="secondary">Transfer</AppButton>
         </View>

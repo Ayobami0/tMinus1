@@ -13,4 +13,8 @@ export const {
   useGetNotificationsQuery,
   useMarkNotificationAsReadMutation,
   useMarkAllNotificationsAsReadMutation,
+  useGetPriceAlertsQuery,
+  useCreatePriceAlertMutation,
+  useDeletePriceAlertByIdMutation,
+  useUpdatePriceAlertByIdMutation,
 } = userApi;

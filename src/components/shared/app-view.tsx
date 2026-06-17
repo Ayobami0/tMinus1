@@ -66,6 +66,7 @@ export function AppScreenView({
             showsHorizontalScrollIndicator={false}
             showsVerticalScrollIndicator={false}
             style={[styles.component, parsePadding(padding)]}
+            contentContainerStyle={{ flexGrow: 1 }}
             {...rest}
           >
             <BackgroundComponent />

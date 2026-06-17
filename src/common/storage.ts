@@ -3,6 +3,12 @@ import * as SecureStore from "expo-secure-store";
 export enum AppStoreKeys {
   ONBOARDING_COMPLETE = "isOnboardingComplete",
   AUTH_TOKEN = "authToken",
+  REFRESH_TOKEN = "refreshToken",
+  TWO_FA_ENABLED = "twoFaEnabled",
+  RECOVERY_CODES = "recoveryCodes",
+  RECOVERY_CODE_COUNT = "recoveryCodeCount",
+  BIOMETRIC_IDENTIFIER = "biometricIdentifier",
+  BIOMETRIC_PASSWORD = "biometricPassword",
 }
 
 export class AppStore {

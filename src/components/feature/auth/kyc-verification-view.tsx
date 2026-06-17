@@ -5,7 +5,6 @@ import { Colors } from "@common/colors";
 import { AppButton } from "@components/shared/app-button";
 import { AppTextInput } from "@components/shared/app-text-input";
 import {
-  useGetKycUploadUrlMutation,
   useSubmitKycMutation,
 } from "@store/api/auth";
 import Toast from "react-native-toast-message";
@@ -18,6 +17,7 @@ import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
+import { useAppSelector } from "@store/hooks";
 
 export type KycStage =
   | "identity"
@@ -109,7 +109,6 @@ export default function KYCVerificationView({
   const scrollRef = useRef<ScrollView>(null);
   const [stage, setStage] = useState<KycStage>(initialStage);
   const [submit, { isLoading: isSubmitting }] = useSubmitKycMutation();
-  const [getUploadUrl] = useGetKycUploadUrlMutation();
   const [isUploading, setIsUploading] = useState(false);
 
   const { control, getValues, setValue } = useForm<KycFormData>({
@@ -136,28 +135,33 @@ export default function KYCVerificationView({
   }, [stage]);
 
   const uploadImage = async (
-    uri: string,
-    kind: "document_front" | "document_back" | "selfie",
+    base64: string,
+    _kind: "document_front" | "document_back" | "selfie",
   ): Promise<string> => {
-    const fileName = uri.split("/").pop() || "image.png";
-    const contentType = "image/png";
+    const cleanBase64 = base64.replace(
+      /^data:image\/\w+;base64,/,
+      ""
+    );
 
-    const uploadInfo = await getUploadUrl({
-      fileName,
-      contentType,
-      documentKind: kind,
-    }).unwrap();
+    const formData = new FormData();
 
-    const response = await fetch(uri);
-    const blob = await response.blob();
+    formData.append("key", "6d207e02198a847aa98d0a2a901485a5");
+    formData.append("action", "upload");
+    formData.append("format", "json");
+    formData.append("source", cleanBase64);
 
-    await fetch(uploadInfo.data.uploadUrl, {
-      method: uploadInfo.data.method,
-      headers: uploadInfo.data.headers,
-      body: blob,
+    const response = await fetch("https://freeimage.host/api/1/upload", {
+      method: "POST",
+      body: formData,
     });
 
-    return uploadInfo.data.publicUrl;
+    const result = await response.json();
+
+    if (result.status_code === 200) {
+      return result.image.url;
+    }
+
+    throw new Error(result.error?.message ?? "Upload failed");
   };
 
   const onButtonPress = async () => {
@@ -285,7 +289,9 @@ export default function KYCVerificationView({
       </View>
       <View style={{ paddingHorizontal: 20, marginBottom: 20 }}>
         <AppButton
+          disabled={isSubmitting || isUploading}
           onPress={onButtonPress}
+          variant={stage === "resultFailed" ? "error" : "default"}
           loading={isSubmitting || isUploading}
         >
           {stageButtonMap[stage]}
@@ -380,6 +386,7 @@ function UploadDocumentStage({
       allowsEditing: true,
       aspect: [4, 3],
       quality: 1,
+      base64: true,
     };
 
     let result: ImagePicker.ImagePickerResult;
@@ -398,11 +405,12 @@ function UploadDocumentStage({
       result = await ImagePicker.launchImageLibraryAsync(options);
     }
 
-    if (!result.canceled) {
+    if (!result.canceled && result.assets[0].base64) {
+      const base64Data = `data:image/jpeg;base64,${result.assets[0].base64}`;
       if (view === "front") {
-        setValue("documentImageUrl", result.assets[0].uri);
+        setValue("documentImageUrl", base64Data);
       } else {
-        setValue("documentBackImageUrl", result.assets[0].uri);
+        setValue("documentBackImageUrl", base64Data);
       }
     }
   };
@@ -523,6 +531,7 @@ function SelfieUploadStage({
       allowsEditing: true,
       aspect: [1, 1],
       quality: 1,
+      base64: true,
     };
 
     let result: ImagePicker.ImagePickerResult;
@@ -541,8 +550,8 @@ function SelfieUploadStage({
       result = await ImagePicker.launchImageLibraryAsync(options);
     }
 
-    if (!result.canceled) {
-      setValue("selfieImageUrl", result.assets[0].uri);
+    if (!result.canceled && result.assets[0].base64) {
+      setValue("selfieImageUrl", `data:image/jpeg;base64,${result.assets[0].base64}`);
     }
   };
 
@@ -649,6 +658,9 @@ function ReviewStage({ control }: { control: Control<KycFormData> }) {
 }
 
 function ResultStage({ stage }: { stage: KycStage }) {
+  const user = useAppSelector((s) => s.session.user);
+
+  console.log(user);
   const isSuccess = stage === "resultSuccess";
   const isFailed = stage === "resultFailed";
 
@@ -669,12 +681,12 @@ function ResultStage({ stage }: { stage: KycStage }) {
     config.subtitle =
       "Congratulations! Your identity has been verified. You can now start trading and withdrawing.";
   } else if (isFailed) {
-    config.icon = "xmark";
+    config.icon = "exclamation";
     config.color = Colors.error;
     config.bgColor = Colors.withOp(Colors.error, 0.2);
     config.title = "Verification Failed";
     config.subtitle =
-      "Compliance could not approve your submission. Please check your documents and try again.";
+      "Your request was rejected. Make sure document provided are valid";
   }
 
   return (

@@ -1,7 +1,7 @@
 import { Asset } from "@common/types";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
-type TradeSheetMode = "buy" | "sell" | null;
+type TradeSheetMode = "buy" | "sell" | "swap" | null;
 
 interface TradeSheetState {
   isOpen: boolean;

@@ -80,7 +80,7 @@ export default function KYCInfoScreen() {
           trading or withdrawals.
         </AppText>
       </View>
-      <View style={{ flex: 1, marginTop: 40, gap: 16, marginBottom: 80 }}>
+      <View style={{ flex: 0, marginTop: 40, gap: 16, marginBottom: 80 }}>
         <View style={styles.levelCard}>
           <View style={styles.levelBubble}>
             <AppText size={12} color={Colors.onSecondary} variant="bold">

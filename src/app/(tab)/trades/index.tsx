@@ -49,7 +49,7 @@ export default function Trades() {
 
   const dispatch = useAppDispatch();
 
-  const openBottomSheet = (action: "buy" | "sell") => {
+  const openBottomSheet = (action: "buy" | "sell" | "swap") => {
     dispatch(
       open({
         mode: action,
@@ -129,6 +129,14 @@ export default function Trades() {
               Sell
             </AppText>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.swapButton}
+            onPress={() => openBottomSheet("swap")}
+          >
+            <AppText size={14} color={Colors.onSecondary}>
+              Swap
+            </AppText>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.tabContainer}>
@@ -176,52 +184,129 @@ export default function Trades() {
 
 function MarketTradesComponent({ data }: { data: MarketTrade[] }) {
   return (
-    <View style={{ padding: 16 }}>
+    <View
+      style={{
+        borderBottomWidth: 1,
+        borderColor: Colors.withOp(Colors.surface, 0.05),
+      }}
+    >
       <View
         style={[
           globalStyles.row,
           {
             justifyContent: "space-between",
+            alignItems: "flex-start",
             marginBottom: 12,
           },
         ]}
       >
-        <AppText color={Colors.outlined} size={12}>
-          Price (USD)
-        </AppText>
-        <AppText color={Colors.outlined} size={12}>
-          Amount
-        </AppText>
-        <AppText color={Colors.outlined} size={12}>
-          Time
-        </AppText>
-      </View>
-      <View style={{ gap: 4 }}>
-        {data.map((trade, i) => (
-          <View
-            key={i}
-            style={[
-              globalStyles.row,
-              { justifyContent: "space-between", marginBottom: 12 },
-            ]}
+        <View style={{ flex: 1, gap: 8, alignItems: "stretch" }}>
+          <AppText
+            color={Colors.outlined}
+            size={12}
+            style={{
+              borderColor: Colors.withOp(Colors.surface, 0.05),
+              borderTopWidth: 1,
+              paddingVertical: 4,
+              borderBottomWidth: 1,
+              paddingLeft: 8,
+            }}
           >
-            <AppText
-              color={trade.side === "buy" ? Colors.success : Colors.error}
-              size={14}
-            >
-              ${trade.priceUsd}
-            </AppText>
-            <AppText size={14}>{trade.amount.toFixed(3)}</AppText>
-            <AppText color={Colors.text} size={12}>
-              {new Date(trade.createdAt).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-                hour12: true,
-              })}
-            </AppText>
+            Price (USD)
+          </AppText>
+          <View
+            style={{
+              paddingLeft: 8,
+            }}
+          >
+            {data.map((trade, i) => (
+              <AppText
+                color={trade.side === "buy" ? Colors.success : Colors.error}
+                size={14}
+                key={i}
+              >
+                {trade.priceUsd}
+              </AppText>
+            ))}
           </View>
-        ))}
+        </View>
+        <View
+          style={{
+            width: 1,
+            height: "100%",
+            backgroundColor: Colors.withOp(Colors.surface, 0.05),
+          }}
+        />
+        <View style={{ flex: 1, gap: 8, alignItems: "stretch" }}>
+          <AppText
+            color={Colors.outlined}
+            size={12}
+            style={{
+              borderColor: Colors.withOp(Colors.surface, 0.05),
+              borderTopWidth: 1,
+              paddingVertical: 4,
+              borderBottomWidth: 1,
+              paddingLeft: 8,
+            }}
+          >
+            Amount
+          </AppText>
+          <View
+            style={{
+              paddingLeft: 8,
+            }}
+          >
+            {data.map((trade, i) => (
+              <AppText size={14} key={i}>
+                {trade.amount.toFixed(2)}
+              </AppText>
+            ))}
+          </View>
+        </View>
+        <View
+          style={{
+            width: 1,
+            height: "100%",
+            backgroundColor: Colors.withOp(Colors.surface, 0.05),
+          }}
+        />
+        <View
+          style={{
+            flex: 1,
+            gap: 8,
+            alignItems: "stretch",
+          }}
+        >
+          <AppText
+            color={Colors.outlined}
+            size={14}
+            style={{
+              paddingLeft: 8,
+              paddingVertical: 4,
+              borderColor: Colors.withOp(Colors.surface, 0.05),
+              borderTopWidth: 1,
+              borderBottomWidth: 1,
+            }}
+          >
+            Time
+          </AppText>
+          <View
+            style={{
+              paddingLeft: 8,
+            }}
+          >
+            {data.map((trade, i) => (
+              <AppText key={i}>
+                {new Date(trade.createdAt).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                  hour12: true,
+                })}
+              </AppText>
+            ))}
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -284,6 +369,15 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
   },
+  swapButton: {
+    backgroundColor: Colors.background,
+    paddingVertical: 15,
+    flex: 1,
+    alignItems: "center",
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: Colors.hairlineBorder,
+  },
   sellButton: {
     backgroundColor: Colors.error,
     paddingVertical: 15,
@@ -294,8 +388,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.secondary,
-    borderBottomWidth: 1,
-    borderColor: Colors.withOp(Colors.surface, 0.05),
   },
   tabButton: {
     paddingVertical: 16,
