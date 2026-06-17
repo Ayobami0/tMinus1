@@ -8,6 +8,7 @@ import { useGetTransactionsQuery } from "@store/api/wallet";
 import { useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { TransactionType } from "@common/types";
+import { SectionHeader } from "@components/feature/settings/section-header";
 
 type FilterType = "all" | TransactionType;
 
@@ -22,22 +23,32 @@ const FILTERS: { label: string; value: FilterType }[] = [
 
 export default function Activity() {
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
-  const { isLoading, data } = useGetTransactionsQuery(
+  const { isLoading, isFetching, data } = useGetTransactionsQuery(
     {
       type: activeFilter === "all" ? undefined : activeFilter,
     },
     { refetchOnMountOrArgChange: true },
   );
 
-  console.log(data);
-
   const transactions = data?.data ?? [];
+
+  const loading = isLoading || isFetching;
   return (
     <AppScreenView
       header={<TabHeader />}
       useViewAsScrollView
       hasSafeArea={false}
+      padding={{ horizontal: 0 }}
     >
+      <View
+        style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 20 }}
+      >
+        <SectionHeader
+          title="Recent Activity"
+          subtitle="Deposits, withdrawals, buys, sells, and swaps."
+        />
+      </View>
+
       <View style={styles.filterContainer}>
         <ScrollView
           horizontal
@@ -68,15 +79,20 @@ export default function Activity() {
         </ScrollView>
       </View>
 
-      <View style={{ flex: 1, paddingHorizontal: 20 }}>
-        {isLoading ? (
-          <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+      <View style={{ flex: 1 }}>
+        {loading && transactions.length === 0 ? (
+          <View style={styles.center}>
             <AppText>Loading...</AppText>
           </View>
         ) : (
           <AppSeparatedView
             style={{ flex: 1 }}
             isScrollable={true}
+            contentContainerStyle={
+              transactions.length === 0
+                ? { flex: 1 }
+                : { paddingHorizontal: 20 }
+            }
             emptyComponent={() => (
               <View
                 style={{
@@ -85,12 +101,7 @@ export default function Activity() {
                   alignItems: "center",
                 }}
               >
-                <AppText
-                  variant="bold"
-                  size={16}
-                  color={Colors.onSecondary}
-                  style={{ paddingVertical: 30 }}
-                >
+                <AppText variant="bold" size={16} color={Colors.onSecondary}>
                   No activity found
                 </AppText>
               </View>
@@ -108,17 +119,22 @@ export default function Activity() {
 
 const styles = StyleSheet.create({
   filterContainer: {
-    marginTop: 30,
     marginBottom: 20,
   },
   filterPill: {
-    paddingHorizontal: 24,
-    paddingVertical: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderRadius: 20,
     backgroundColor: Colors.background,
   },
   filterPillActive: {
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    minHeight: 300,
   },
 });
