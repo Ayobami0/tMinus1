@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SocialAuthButton } from "./social-auth-button";
 import { AppDivider } from "@components/shared/app-divider";
 import { AppTextInput } from "@components/shared/app-text-input";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -19,7 +19,7 @@ import { router } from "expo-router";
 import Toast from "react-native-toast-message";
 import { formatErrorMessage } from "@common/helpers";
 import { setIntitialFormData } from "@store/registration/registrationSlice";
-import { useAppDispatch, useAppSelector } from "@store/hooks";
+import { useAppDispatch } from "@store/hooks";
 import { setCredentials } from "@store/session/sessionSlice";
 import { useLoginMutation } from "@store/api/auth";
 import { AppStore, AppStoreKeys } from "@common/storage";
@@ -110,7 +110,7 @@ export function SignUpView() {
 }
 
 export function SignInView() {
-  const { control, handleSubmit, } = useForm<SignInFormData>({
+  const { control, handleSubmit } = useForm<SignInFormData>({
     resolver: zodResolver(SignInSchema),
     defaultValues: {
       emailOrMobile: "",
@@ -120,7 +120,6 @@ export function SignInView() {
   const dispatch = useAppDispatch();
   const [signInMethod, setSignInMethod] = useState<SignInMethod>("email");
   const [login, { isLoading }] = useLoginMutation();
-
 
   const handleBiometricLogin = async () => {
     try {

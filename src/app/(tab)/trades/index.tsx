@@ -43,6 +43,8 @@ export default function Trades() {
     { pollingInterval: 3000 },
   );
 
+  const { data: usdtAssetData } = useGetAssetDetailQuery("USDT");
+
   const slicedData = data?.slice(0, 30);
 
   const isNegative = assetData?.change24h ?? 0 < 0;
@@ -50,11 +52,14 @@ export default function Trades() {
   const dispatch = useAppDispatch();
 
   const openBottomSheet = (action: "buy" | "sell" | "swap") => {
+    const fromAsset = action === "buy" ? usdtAssetData : assetData;
+    const toAsset = action === "buy" ? assetData : usdtAssetData;
+
     dispatch(
       open({
         mode: action,
-        fromAsset: assetData,
-        toAsset: undefined,
+        fromAsset,
+        toAsset,
       }),
     );
   };

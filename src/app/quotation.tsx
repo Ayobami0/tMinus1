@@ -4,22 +4,34 @@ import { AppButton } from "@components/shared/app-button";
 import { AppHeader } from "@components/shared/app-header";
 import { AppText } from "@components/shared/app-text";
 import { AppScreenView } from "@components/shared/app-view";
-import { AppDivider } from "@components/shared/app-divider";
 import { useExecuteTradeMutation } from "@store/api/trade";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useEffect } from "react";
-import { View, StyleSheet, ActivityIndicator } from "react-native";
+import { View, StyleSheet } from "react-native";
 import Toast from "react-native-toast-message";
-import { AppTextInput } from "@components/shared/app-text-input";
 import { useForm } from "react-hook-form";
+import { SectionHeader } from "@components/feature/settings/section-header";
+import AppOtpInput from "@components/shared/app-otp-input";
+import { useGetTransactionsQuery, useGetWalletQuery } from "@store/api/wallet";
 
 export default function Quotation() {
-  const { quoteId, fromAsset, toAsset, fromAmount, toAmount, rate, expiresAt, type } = useLocalSearchParams();
+  const {
+    quoteId,
+    fromAsset,
+    toAsset,
+    fromAmount,
+    toAmount,
+    rate,
+    expiresAt,
+    type,
+  } = useLocalSearchParams();
   const [executeTrade, { isLoading: isExecuting }] = useExecuteTradeMutation();
+  const { refetch: refetchWallet } = useGetWalletQuery();
+  const { refetch: refetchTransactions } = useGetTransactionsQuery({});
   const router = useRouter();
   const [timeLeft, setTimeLeft] = useState(0);
 
-  const { control, handleSubmit } = useForm({
+  const { handleSubmit, setValue } = useForm({
     defaultValues: {
       pin: "",
     },
@@ -42,7 +54,11 @@ export default function Quotation() {
 
   const handleConfirm = async (data: { pin: string }) => {
     if (!data.pin) {
-      Toast.show({ type: "error", text1: "Error", text2: "Please enter your PIN" });
+      Toast.show({
+        type: "error",
+        text1: "Error",
+        text2: "Please enter your PIN",
+      });
       return;
     }
 
@@ -51,13 +67,15 @@ export default function Quotation() {
         quoteId: quoteId as string,
         pin: data.pin,
       }).unwrap();
-      
+      refetchWallet();
+      refetchTransactions();
+
       Toast.show({
         type: "success",
         text1: "Trade Successful",
-        text2: `You have successfully ${type === 'buy' ? 'bought' : type === 'sell' ? 'sold' : 'swapped'} assets.`,
+        text2: `You have successfully ${type === "buy" ? "bought" : type === "sell" ? "sold" : "swapped"} assets.`,
       });
-      
+
       router.dismissTo("/(tab)/wallet");
     } catch (e) {
       const error = formatErrorMessage(e);
@@ -67,43 +85,52 @@ export default function Quotation() {
 
   return (
     <AppScreenView
-      header={<AppHeader title="Confirm Trade" />}
+      header={<AppHeader onlyShowBackButton />}
       hasSafeArea={false}
       padding={{ horizontal: 20 }}
     >
+      <SectionHeader
+        title="Confirm Trade"
+        subtitle="Enter your transaction PIN to execute this quote."
+      />
+
       <View style={styles.container}>
         <View style={styles.quoteCard}>
           <View style={styles.row}>
             <AppText color={Colors.disabled}>You Pay</AppText>
-            <AppText variant="medium">{fromAmount} {fromAsset}</AppText>
+            <AppText variant="medium">
+              {fromAmount} {fromAsset}
+            </AppText>
           </View>
-          <AppDivider style={{ marginVertical: 16 }} />
           <View style={styles.row}>
             <AppText color={Colors.disabled}>You Receive</AppText>
-            <AppText variant="medium" color={Colors.success}>{toAmount} {toAsset}</AppText>
+            <AppText variant="medium" color={Colors.success}>
+              {toAmount} {toAsset}
+            </AppText>
           </View>
-          <AppDivider style={{ marginVertical: 16 }} />
           <View style={styles.row}>
             <AppText color={Colors.disabled}>Rate</AppText>
-            <AppText variant="medium">1 {fromAsset} = {rate} {toAsset}</AppText>
+            <AppText variant="medium">
+              1 {fromAsset} = {rate} {toAsset}
+            </AppText>
           </View>
         </View>
 
         <View style={styles.timerContainer}>
           <AppText color={timeLeft < 10 ? Colors.error : Colors.onBackground}>
-            Quote expires in: {timeLeft}s
+            {timeLeft === 0
+              ? `Quote expired`
+              : `Quote expires in: ${timeLeft}s`}
           </AppText>
         </View>
 
         <View style={{ gap: 16, marginTop: 32 }}>
-          <AppTextInput
-            name="pin"
-            control={control as any}
+          <AppOtpInput
+            numberOfDigits={4}
+            onTextChange={(text) => {
+              setValue("pin", text);
+            }}
             label="Transaction PIN"
-            placeholder="Enter 4-digit PIN"
-            keyboardType="number-pad"
-            maxLength={4}
-            type="password"
           />
         </View>
 
@@ -113,10 +140,13 @@ export default function Quotation() {
             disabled={timeLeft === 0 || isExecuting}
             onPress={handleSubmit(handleConfirm)}
           >
-            Confirm {type === 'buy' ? 'Buy' : type === 'sell' ? 'Sell' : 'Swap'}
+            Confirm {type === "buy" ? "Buy" : type === "sell" ? "Sell" : "Swap"}
           </AppButton>
           {timeLeft === 0 && (
-            <AppText color={Colors.error} style={{ textAlign: 'center', marginTop: 8 }}>
+            <AppText
+              color={Colors.error}
+              style={{ textAlign: "center", marginTop: 8 }}
+            >
               Quote has expired. Please go back and generate a new one.
             </AppText>
           )}
@@ -135,6 +165,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     borderRadius: 20,
     padding: 20,
+    paddingVertical: 28,
     borderWidth: 1,
     borderColor: Colors.hairlineBorder,
   },

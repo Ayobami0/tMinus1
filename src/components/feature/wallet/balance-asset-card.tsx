@@ -2,6 +2,7 @@ import { Colors } from "@common/colors";
 import { Balance } from "@common/types";
 import { getAssetIconUrl, getCryptoName } from "@common/utils";
 import { AppText } from "@components/shared/app-text";
+import { useGetAssetDetailQuery } from "@store/api/market";
 import { Image, View } from "react-native";
 import { SvgUri } from "react-native-svg";
 
@@ -10,10 +11,20 @@ type BalanceAssetCardProps = {
 };
 
 export default function BalanceAssetCard({ asset }: BalanceAssetCardProps) {
+  const { data: assetData, isLoading } = useGetAssetDetailQuery(
+    asset.assetSymbol,
+  );
+
   const available = asset.available;
   const symbol = asset.assetSymbol;
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+    <View
+      style={{
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+      }}
+    >
       <View style={{ flexDirection: "row", gap: 13 }}>
         <SvgUri
           fallback={<Image source={require("@assets/images/us-dollar.png")} />}
@@ -32,8 +43,12 @@ export default function BalanceAssetCard({ asset }: BalanceAssetCardProps) {
         <AppText
           color={Colors.onSecondary}
           variant="bold"
-        >{`${available.toFixed(2)}`}</AppText>
-        <AppText color={Colors.outlined}>{`$${available.toFixed(2)}`}</AppText>
+        >{`${available.toFixed(6)}`}</AppText>
+        <AppText color={Colors.outlined}>
+          {isLoading
+            ? "-"
+            : `$${((assetData?.priceUsd ?? 0) * available).toFixed(2)}`}
+        </AppText>
       </View>
     </View>
   );

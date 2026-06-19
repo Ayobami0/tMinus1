@@ -1,6 +1,6 @@
 import { Colors } from "@common/colors";
 import AssetCard from "@components/feature/markets/asset_card";
-import { EssentialsAddCoinSvg, Property1SearchProperty2TiconSvg } from "@components/icons";
+import { Property1SearchProperty2TiconSvg } from "@components/icons";
 import { AppCircularLoader } from "@components/shared/app-loader";
 import { AppSeparatedView } from "@components/shared/app-separated-view";
 import { AppText } from "@components/shared/app-text";
@@ -8,7 +8,7 @@ import { AppScreenView } from "@components/shared/app-view";
 import TabHeader from "@components/shared/tab-header";
 import { useGetAssetsQuery } from "@store/api/market";
 import { useState } from "react";
-import { Pressable, StyleSheet, View, TextInput } from "react-native";
+import { StyleSheet, View, TextInput } from "react-native";
 
 export default function Markets() {
   const { data, isLoading } = useGetAssetsQuery({}, { pollingInterval: 2000 });
@@ -54,17 +54,12 @@ export default function Markets() {
               <AssetCard key={i} asset={e} />
             ))}
           </AppSeparatedView>
-          
+
           {filteredData?.length === 0 && (
             <View style={styles.emptyContainer}>
               <AppText color={Colors.outlined}>No assets found matching "{searchQuery}"</AppText>
             </View>
           )}
-
-          <Pressable style={styles.addButton} onPress={() => {}}>
-            <EssentialsAddCoinSvg />
-            <AppText color={Colors.outlined}>Add Favorite</AppText>
-          </Pressable>
         </View>
       )}
     </AppScreenView>

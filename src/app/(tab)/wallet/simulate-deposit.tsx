@@ -7,7 +7,10 @@ import { AppText } from "@components/shared/app-text";
 import { AppScreenView } from "@components/shared/app-view";
 import { AppDropdown } from "@components/shared/app-dropdown";
 import { AppTextInput } from "@components/shared/app-text-input";
-import { useSimulateDepositMutation } from "@store/api/wallet";
+import {
+  useGetWalletQuery,
+  useSimulateDepositMutation,
+} from "@store/api/wallet";
 import { router } from "expo-router";
 import { useForm } from "react-hook-form";
 import { View, StyleSheet, ScrollView } from "react-native";
@@ -15,6 +18,7 @@ import Toast from "react-native-toast-message";
 
 export default function SimulateDeposit() {
   const [simulateDeposit, { isLoading }] = useSimulateDepositMutation();
+  const { refetch } = useGetWalletQuery();
 
   const { control, handleSubmit, watch } = useForm({
     defaultValues: {
@@ -26,7 +30,6 @@ export default function SimulateDeposit() {
 
   const amount = watch("amount");
   const asset = watch("asset");
-  const delay = watch("delay");
 
   const handleSimulate = async (data: any) => {
     try {
@@ -36,10 +39,10 @@ export default function SimulateDeposit() {
 
       Toast.show({
         type: "success",
-        text1: "Deposit Simulated",
+        text1: "Deposit Successfully",
         text2: `A sandbox deposit of ${data.amount} ${data.asset} has been created.`,
       });
-
+      refetch();
       router.dismissTo("/(tab)/wallet");
     } catch (e) {
       const error = formatErrorMessage(e);

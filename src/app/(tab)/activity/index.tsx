@@ -88,7 +88,7 @@ export default function Activity() {
           <AppSeparatedView
             style={{ flex: 1 }}
             isScrollable={true}
-            contentContainerStyle={
+              contentContainerStyle={
               transactions.length === 0
                 ? { flex: 1 }
                 : { paddingHorizontal: 20 }

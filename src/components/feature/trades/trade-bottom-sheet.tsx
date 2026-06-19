@@ -1,6 +1,6 @@
 import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
 import { useEffect, useRef, useState } from "react";
-import { close, open } from "@store/bottom-sheet/bottomSheetSlice";
+import { close } from "@store/bottom-sheet/bottomSheetSlice";
 import { useAppDispatch, useAppSelector } from "@store/hooks";
 import { AppText } from "@components/shared/app-text";
 import { Colors } from "@common/colors";
@@ -79,12 +79,13 @@ function TradeQuoteSheet({
   const router = useRouter();
   const dispatch = useAppDispatch();
 
+  console.log(asset.from?.symbol, asset.to?.symbol);
   const { control, watch, setValue } = useForm<any>({
     defaultValues: {
       fromAssetSymbol:
         initialAction === "buy" ? "USDT" : asset.from?.symbol || "BTC",
       toAssetSymbol:
-        initialAction === "sell" ? "USDT" : asset.from?.symbol || "BTC",
+        initialAction === "sell" ? "USDT" : asset.to?.symbol || "BTC",
       amount: "0",
     },
   });
@@ -104,16 +105,12 @@ function TradeQuoteSheet({
   const toAssetSymbol = watch("toAssetSymbol");
   const amount = watch("amount");
 
-  const selectedFromAsset = assetsData?.data.find(
-    (a) => a.symbol === fromAssetSymbol,
-  );
-  const selectedToAsset = assetsData?.data.find(
-    (a) => a.symbol === toAssetSymbol,
-  );
+  const selectedFromAsset = asset?.from;
+  const selectedToAsset = asset?.to;
 
   const availableBalance =
     walletData?.data.wallet.balances.find(
-      (b) => b.assetSymbol === fromAssetSymbol,
+      (b) =>  b.assetSymbol === fromAssetSymbol,
     )?.available || 0;
 
   const quantitySwapable = availableBalance;
@@ -163,16 +160,16 @@ function TradeQuoteSheet({
     }
   };
 
-  const switchMode = (newMode: "buy" | "sell" | "swap") => {
-    setAction(newMode);
-    if (newMode === "buy") {
-      setValue("fromAssetSymbol", "USDT");
-      setValue("toAssetSymbol", asset.from?.symbol || "BTC");
-    } else if (newMode === "sell") {
-      setValue("fromAssetSymbol", asset.from?.symbol || "BTC");
-      setValue("toAssetSymbol", "USDT");
-    }
-  };
+  // const switchMode = (newMode: "buy" | "sell" | "swap") => {
+  //   setAction(newMode);
+  //   if (newMode === "buy") {
+  //     setValue("fromAssetSymbol", "USDT");
+  //     setValue("toAssetSymbol", asset.from?.symbol || "BTC");
+  //   } else if (newMode === "sell") {
+  //     setValue("fromAssetSymbol", asset.from?.symbol || "BTC");
+  //     setValue("toAssetSymbol", "USDT");
+  //   }
+  // };
 
   const assetOptions =
     assetsData?.data.map((a) => ({
@@ -182,7 +179,7 @@ function TradeQuoteSheet({
 
   return (
     <View style={{ gap: 12, paddingBottom: 20 }}>
-      <View style={styles.headerButtons}>
+      {/*<View style={styles.headerButtons}>
         <TouchableOpacity
           style={[
             styles.modeButton,
@@ -222,7 +219,7 @@ function TradeQuoteSheet({
             Swap
           </AppText>
         </TouchableOpacity>
-      </View>
+      </View>*/}
 
       <View
         style={[
@@ -237,7 +234,7 @@ function TradeQuoteSheet({
       >
         <AppText size={14}>AVAILABLE:</AppText>
         <AppText size={14} color={Colors.onSecondary}>
-          {isWalletLoading ? "Loading..." : availableBalance.toFixed(8)}
+          {isWalletLoading ? "Loading..." : availableBalance.toFixed(2)}
         </AppText>
         <AppText size={14}>{fromAssetSymbol}</AppText>
       </View>
@@ -282,11 +279,9 @@ function TradeQuoteSheet({
           >
             <AppText>Price:</AppText>
             <AppText style={styles.value}>
-              {(
-                selectedFromAsset?.priceUsd ||
-                selectedToAsset?.priceUsd ||
-                asset.from?.priceUsd ||
-                0
+              {(action === "buy"
+                ? (selectedToAsset?.priceUsd ?? 0)
+                : (selectedFromAsset?.priceUsd ?? 0)
               ).toLocaleString("en-US", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
@@ -317,8 +312,14 @@ function TradeQuoteSheet({
                 (selectedToAsset?.priceUsd || 1)
               ).toFixed(8)
             : action === "buy"
-              ? (quantity * (selectedToAsset?.priceUsd || asset.from?.priceUsd || 0)).toFixed(2)
-              : (quantity * (selectedFromAsset?.priceUsd || asset.from?.priceUsd || 0)).toFixed(2)}{" "}
+              ? (
+                  quantity *
+                  (selectedToAsset?.priceUsd || asset.from?.priceUsd || 0)
+                ).toFixed(2)
+              : (
+                  quantity *
+                  (selectedFromAsset?.priceUsd || asset.from?.priceUsd || 0)
+                ).toFixed(2)}{" "}
           {action === "swap" ? toAssetSymbol : "USDT"}
         </AppText>
       </View>
