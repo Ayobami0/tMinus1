@@ -21,6 +21,7 @@ export type AppViewProps = ViewProps & {
   background?: string | (() => ReactNode);
   header?: ReactNode;
   useViewAsScrollView?: boolean;
+  refreshControl?: React.ReactElement<any>;
 };
 
 export function AppScreenView({
@@ -32,6 +33,7 @@ export function AppScreenView({
   background,
   header,
   useViewAsScrollView = false,
+  refreshControl,
   ...rest
 }: AppViewProps) {
   const ViewComponent = hasSafeArea ? SafeAreaView : View;
@@ -67,6 +69,7 @@ export function AppScreenView({
             showsVerticalScrollIndicator={false}
             style={[styles.component, parsePadding(padding)]}
             contentContainerStyle={{ flexGrow: 1 }}
+            refreshControl={refreshControl}
             {...rest}
           >
             <BackgroundComponent />

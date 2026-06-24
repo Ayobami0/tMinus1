@@ -8,6 +8,7 @@ import {
 import { AppText } from "@components/shared/app-text";
 import { AntDesign } from "@expo/vector-icons";
 import { Pressable, View } from "react-native";
+import { router } from "expo-router";
 
 export type UserActivityCardProps = {
   activity: TransactionData;
@@ -16,7 +17,10 @@ export type UserActivityCardProps = {
 export function UserActivityCard({ activity }: UserActivityCardProps) {
   const icon = mapTypeIcon(activity.type);
   return (
-    <Pressable style={[globalStyles.row, { gap: 16 }]}>
+    <Pressable
+      style={[globalStyles.row, { gap: 16 }]}
+      onPress={() => router.push(`/transaction-detail?id=${activity.id}` as any)}
+    >
       <View
         style={[
           globalStyles.circle,

@@ -92,14 +92,15 @@ function TradeQuoteSheet({
 
   useEffect(() => {
     setAction(initialAction);
+    setQuantity(0);
     if (initialAction === "buy") {
       setValue("fromAssetSymbol", "USDT");
-      setValue("toAssetSymbol", asset.from?.symbol || "BTC");
+      setValue("toAssetSymbol", asset.to?.symbol || "BTC");
     } else if (initialAction === "sell") {
       setValue("fromAssetSymbol", asset.from?.symbol || "BTC");
       setValue("toAssetSymbol", "USDT");
     }
-  }, [initialAction, asset.from, setValue]);
+  }, [initialAction, asset.from, asset.to, setValue]);
 
   const fromAssetSymbol = watch("fromAssetSymbol");
   const toAssetSymbol = watch("toAssetSymbol");
@@ -113,10 +114,20 @@ function TradeQuoteSheet({
       (b) =>  b.assetSymbol === fromAssetSymbol,
     )?.available || 0;
 
-  const quantitySwapable = availableBalance;
+  const price = action === "buy"
+    ? (selectedToAsset?.priceUsd || 1)
+    : (selectedFromAsset?.priceUsd || 1);
+
+  const quantitySwapable = action === "buy"
+    ? availableBalance / price
+    : availableBalance;
 
   const generateQuote = async () => {
-    const finalAmount = action === "swap" ? Number(amount) : quantity;
+    const finalAmount = action === "swap"
+      ? Number(amount)
+      : action === "buy"
+        ? Number((quantity * price).toFixed(2))
+        : Number(quantity.toFixed(2));
     if (finalAmount <= 0) {
       Toast.show({
         type: "error",
@@ -311,15 +322,7 @@ function TradeQuoteSheet({
                 (Number(amount) * (selectedFromAsset?.priceUsd || 0)) /
                 (selectedToAsset?.priceUsd || 1)
               ).toFixed(8)
-            : action === "buy"
-              ? (
-                  quantity *
-                  (selectedToAsset?.priceUsd || asset.from?.priceUsd || 0)
-                ).toFixed(2)
-              : (
-                  quantity *
-                  (selectedFromAsset?.priceUsd || asset.from?.priceUsd || 0)
-                ).toFixed(2)}{" "}
+            : (quantity * price).toFixed(2)}{" "}
           {action === "swap" ? toAssetSymbol : "USDT"}
         </AppText>
       </View>
@@ -350,26 +353,31 @@ export function QuantitySelector({
   const [quantity, setQuantity] = useState(initialQuantity ?? 0);
   const [activePercent, setActivePercent] = useState<number | null>(null);
 
+  useEffect(() => {
+    setQuantity(initialQuantity ?? 0);
+    setActivePercent(null);
+  }, [initialQuantity, maxValue]);
+
   const handlePercent = (pct: number) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    const newQuantity = (pct / 100) * (maxValue ?? 0);
+    const newQuantity = Number(((pct / 100) * (maxValue ?? 0)).toFixed(2));
     setQuantity(newQuantity);
     onQuantityChange?.(newQuantity);
     setActivePercent(pct);
   };
 
   const handleIncrement = () => {
-    const newQuantity = Math.min(
+    const newQuantity = Number(Math.min(
       quantity + (maxValue ?? 1) * 0.01,
       maxValue ?? 1,
-    );
+    ).toFixed(2));
     setQuantity(newQuantity);
     onQuantityChange?.(newQuantity);
     setActivePercent(null);
   };
 
   const handleDecrement = () => {
-    const newQuantity = Math.max(quantity - (maxValue ?? 1) * 0.01, 0);
+    const newQuantity = Number(Math.max(quantity - (maxValue ?? 1) * 0.01, 0).toFixed(2));
     setQuantity(newQuantity);
     onQuantityChange?.(newQuantity);
     setActivePercent(null);
@@ -382,7 +390,7 @@ export function QuantitySelector({
         <AppText style={styles.value}>
           {quantity.toLocaleString("en-US", {
             minimumFractionDigits: 2,
-            maximumFractionDigits: 8,
+            maximumFractionDigits: 2,
           })}
         </AppText>
         <View style={styles.buttonGroup}>

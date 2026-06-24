@@ -20,6 +20,7 @@ export type AppSeparatedViewProps = {
   emptyComponent?: React.ComponentType;
   direction?: "horizontal" | "vertical";
   contentContainerStyle?: StyleProp<ViewStyle>;
+  refreshControl?: React.ReactElement<any>;
 };
 
 export function AppSeparatedView({
@@ -30,6 +31,7 @@ export function AppSeparatedView({
   emptyComponent,
   direction = "vertical",
   contentContainerStyle,
+  refreshControl,
 }: AppSeparatedViewProps) {
   const childrenArray = Children.toArray(children);
   let SeparatorComponent: React.ReactNode | null = <DefaultSeparator />;
@@ -39,6 +41,7 @@ export function AppSeparatedView({
 
   return (
     <FlatList
+      refreshControl={refreshControl}
       horizontal={direction === "horizontal"}
       style={[{ overflow: "visible" }, style]}
       contentContainerStyle={[

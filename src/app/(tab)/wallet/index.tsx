@@ -14,9 +14,10 @@ import { useAppSelector } from "@store/hooks";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
+import { AppRefreshControl } from "@components/shared/app-refresh-control";
 
 export default function Wallet() {
-  const { data, isLoading } = useGetWalletQuery();
+  const { data, isLoading, refetch, isFetching } = useGetWalletQuery();
   const [isVisible, setIsVisible] = useState(true);
   const user = useAppSelector((state) => state.session.user);
 
@@ -35,7 +36,14 @@ export default function Wallet() {
   const dollarBal = isVisible ? `${usdBalance}` : "******";
 
   return (
-    <AppScreenView hasSafeArea={false} hasScroll padding={{ horizontal: 20 }}>
+    <AppScreenView
+      hasSafeArea={false}
+      hasScroll
+      padding={{ horizontal: 20 }}
+      refreshControl={
+        <AppRefreshControl refreshing={isFetching} onRefresh={refetch} />
+      }
+    >
       <View style={{ position: "relative" }}>
         <Image
           source={require("@assets/images/wallet-bg.png")}
@@ -66,11 +74,21 @@ export default function Wallet() {
           </Pressable>
         </View>
         <View style={{ flexDirection: "row", gap: 8, paddingTop: 56 }}>
-          <AppButton onPress={() => router.push("/(tab)/wallet/deposit")}>
+          <AppButton onPress={() => router.push("/(tab)/wallet/deposit" as any)}>
             Deposit
           </AppButton>
-          <AppButton variant="secondary">Withdraw</AppButton>
-          <AppButton variant="secondary">Transfer</AppButton>
+          <AppButton
+            variant="secondary"
+            onPress={() => router.push("/(tab)/wallet/withdraw" as any)}
+          >
+            Withdraw
+          </AppButton>
+          <AppButton
+            variant="secondary"
+            onPress={() => router.push("/(tab)/wallet/transfer" as any)}
+          >
+            Transfer
+          </AppButton>
         </View>
 
         <KycStatusCard status={user?.kycStatus} />

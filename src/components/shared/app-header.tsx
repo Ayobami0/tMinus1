@@ -12,6 +12,7 @@ type AppHeaderProps = {
   actions?: React.ReactNode;
   title?: string;
   transparent?: boolean;
+  onBackPress?: () => void;
 };
 
 export function AppHeader({ ...props }: AppHeaderProps) {
@@ -27,7 +28,7 @@ export function AppHeader({ ...props }: AppHeaderProps) {
       ]}
     >
       {props.onlyShowBackButton && (
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity onPress={() => props.onBackPress ? props.onBackPress() : router.back()}>
           <EssentialsArrowSvg style={styles.backIcon} width={44} height={44} />
         </TouchableOpacity>
       )}

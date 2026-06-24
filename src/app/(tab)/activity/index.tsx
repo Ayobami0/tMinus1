@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { TransactionType } from "@common/types";
 import { SectionHeader } from "@components/feature/settings/section-header";
+import { AppRefreshControl } from "@components/shared/app-refresh-control";
 
 type FilterType = "all" | TransactionType;
 
@@ -23,7 +24,7 @@ const FILTERS: { label: string; value: FilterType }[] = [
 
 export default function Activity() {
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
-  const { isLoading, isFetching, data } = useGetTransactionsQuery(
+  const { isLoading, isFetching, data, refetch } = useGetTransactionsQuery(
     {
       type: activeFilter === "all" ? undefined : activeFilter,
     },
@@ -88,7 +89,10 @@ export default function Activity() {
           <AppSeparatedView
             style={{ flex: 1 }}
             isScrollable={true}
-              contentContainerStyle={
+            refreshControl={
+              <AppRefreshControl refreshing={isFetching} onRefresh={refetch} />
+            }
+            contentContainerStyle={
               transactions.length === 0
                 ? { flex: 1 }
                 : { paddingHorizontal: 20 }

@@ -25,15 +25,23 @@ import {
   useGetAssetsQuery,
   useGetTrendingAssetsQuery,
 } from "@store/api/market";
+import { AppRefreshControl } from "@components/shared/app-refresh-control";
 
 export default function Home() {
   const { user } = useAppSelector((state) => state.session);
-  const { data: trendingAssetsData } = useGetTrendingAssetsQuery();
-  const { data: recentAssetsData } = useGetAssetsQuery({
+  const { data: trendingAssetsData, refetch: refetchTrending, isFetching: isFetchingTrending } = useGetTrendingAssetsQuery();
+  const { data: recentAssetsData, refetch: refetchRecent, isFetching: isFetchingRecent } = useGetAssetsQuery({
     limit: 5,
     sort: "change24h",
     include: "sparkline",
   });
+
+  const handleRefresh = () => {
+    refetchTrending();
+    refetchRecent();
+  };
+
+  const isRefreshing = isFetchingTrending || isFetchingRecent;
 
   if (!user) {
     return <Redirect href="/(auth)" />;
@@ -65,7 +73,11 @@ export default function Home() {
           <Tool icon={Property1MoreProperty2MiconSvg} label="More" />
         </View>
       </View>
-      <ScrollView>
+      <ScrollView
+        refreshControl={
+          <AppRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
+        }
+      >
         <View style={styles.cardContainer}>
           <HomeCard
             title="P2P Trading"

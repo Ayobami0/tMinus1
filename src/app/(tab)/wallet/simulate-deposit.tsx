@@ -8,6 +8,7 @@ import { AppScreenView } from "@components/shared/app-view";
 import { AppDropdown } from "@components/shared/app-dropdown";
 import { AppTextInput } from "@components/shared/app-text-input";
 import {
+  useGetTransactionsQuery,
   useGetWalletQuery,
   useSimulateDepositMutation,
 } from "@store/api/wallet";
@@ -19,6 +20,7 @@ import Toast from "react-native-toast-message";
 export default function SimulateDeposit() {
   const [simulateDeposit, { isLoading }] = useSimulateDepositMutation();
   const { refetch } = useGetWalletQuery();
+  const { refetch: refetchTransactions } = useGetTransactionsQuery({});
 
   const { control, handleSubmit, watch } = useForm({
     defaultValues: {
@@ -43,6 +45,7 @@ export default function SimulateDeposit() {
         text2: `A sandbox deposit of ${data.amount} ${data.asset} has been created.`,
       });
       refetch();
+      refetchTransactions();
       router.dismissTo("/(tab)/wallet");
     } catch (e) {
       const error = formatErrorMessage(e);

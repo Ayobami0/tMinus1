@@ -79,12 +79,12 @@ export default function OtpScreen() {
       await verifyOtp({ email, code }).unwrap();
       const {
         data: { token, user, refreshToken },
-      } = await register({
+      } = (await register({
         email,
         phone,
         fullName,
         password,
-      }).unwrap();
+      }).unwrap()) as any;
 
       dispatch(setCredentials({ user, token, refreshToken }));
 

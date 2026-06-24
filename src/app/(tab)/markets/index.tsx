@@ -9,9 +9,10 @@ import TabHeader from "@components/shared/tab-header";
 import { useGetAssetsQuery } from "@store/api/market";
 import { useState } from "react";
 import { StyleSheet, View, TextInput } from "react-native";
+import { AppRefreshControl } from "@components/shared/app-refresh-control";
 
 export default function Markets() {
-  const { data, isLoading } = useGetAssetsQuery({}, { pollingInterval: 2000 });
+  const { data, isLoading, refetch, isFetching } = useGetAssetsQuery({}, { pollingInterval: 2000 });
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredData = data?.data.filter((asset) => {
@@ -29,6 +30,9 @@ export default function Markets() {
       hasSafeArea={false}
       header={<TabHeader />}
       padding={{ horizontal: 20, top: 20, bottom: 80 }}
+      refreshControl={
+        <AppRefreshControl refreshing={isFetching} onRefresh={refetch} />
+      }
     >
       <View style={styles.searchContainer}>
         <Property1SearchProperty2TiconSvg color={Colors.outlined} />

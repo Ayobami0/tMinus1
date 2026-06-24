@@ -1,10 +1,9 @@
 import { Colors } from "@common/colors";
 import ProfileView from "@components/feature/home/profile-view";
-import {
-  SectionTile,
-} from "@components/feature/settings/section-tile";
+import { SectionTile } from "@components/feature/settings/section-tile";
 import { EssentialsArrowSvg } from "@components/icons";
 import { AppText } from "@components/shared/app-text";
+import { useGetPriceAlertsQuery } from "@store/api/user";
 import { useAppDispatch, useAppSelector } from "@store/hooks";
 import { logout } from "@store/session/sessionSlice";
 import { router } from "expo-router";
@@ -12,7 +11,7 @@ import { View } from "react-native";
 
 export default function Profile() {
   const user = useAppSelector((state) => state.session.user);
-  // const { data: priceAlertsData } = useGe
+  const { data: priceAlertsData } = useGetPriceAlertsQuery();
   const dispatch = useAppDispatch();
 
   const watchlist = user?.watchlist ?? [];
@@ -34,7 +33,7 @@ export default function Profile() {
           />
           <SectionTile
             title="Price Alerts"
-            subtitle={`${user?.settings.priceAlerts ?? 0} active alerts`}
+            subtitle={`${priceAlertsData?.data.filter((alert) => alert.isActive).length ?? 0} active alerts`}
             onPress={() => router.push("/settings/price-alerts")}
             surfix={<EssentialsArrowSvg />}
           />

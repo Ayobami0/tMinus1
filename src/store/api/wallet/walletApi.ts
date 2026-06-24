@@ -8,6 +8,8 @@ import {
   DepositResponse,
   WithdrawalRequest,
   WithdrawalResponse,
+  TransferRequest,
+  TransferResponse,
   GetTransactionQuery,
 } from "@common/types";
 import { api } from "../api";
@@ -55,6 +57,13 @@ export const walletApi = api.injectEndpoints({
         body: data,
       }),
     }),
+    requestTransfer: builder.mutation<TransferResponse, TransferRequest>({
+      query: (data) => ({
+        url: "/wallet/transfers",
+        method: "POST",
+        body: data,
+      }),
+    }),
   }),
 });
 
@@ -66,4 +75,5 @@ export const {
   useGetTransactionDetailQuery,
   useSimulateDepositMutation,
   useRequestWithdrawalMutation,
+  useRequestTransferMutation,
 } = walletApi;

@@ -431,6 +431,33 @@ export type WithdrawalListResponse = ApiResponse<WithdrawalData[]> & {
   meta?: any;
 };
 
+export interface TransferRequest {
+  assetSymbol: string;
+  amount: number;
+  recipient: string;
+  pin: string;
+}
+
+export interface TransferData {
+  reference: string;
+  assetSymbol: string;
+  amount: number;
+  recipient: {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string;
+  };
+}
+
+export interface TransferResponseData {
+  transfer: TransferData;
+  transaction: TransactionData;
+}
+
+export type TransferResponse = ApiResponse<TransferResponseData>;
+
+
 export interface QuoteRequest {
   type: "buy" | "sell" | "swap";
   fromAsset: string;
