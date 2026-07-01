@@ -37,3 +37,17 @@ export function getCryptoName(symbol: string): string {
   const upper = symbol.toUpperCase() as CryptoSymbol;
   return CRYPTO_SYMBOL_MAP[upper] ?? upper;
 }
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+  NGN: "₦",
+  CAD: "CA$",
+  AUD: "A$",
+};
+
+export function getCurrencySymbol(code?: string): string {
+  return CURRENCY_SYMBOLS[code ?? "USD"] ?? "$";
+}
+

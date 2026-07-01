@@ -17,6 +17,8 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { AppRefreshControl } from "@components/shared/app-refresh-control";
 import { WalletSkeleton } from "@components/shared/app-shimmer";
 
+import { getCurrencySymbol } from "@common/utils";
+
 export default function Wallet() {
   const { data, isLoading, refetch, isFetching } = useGetWalletQuery();
   const [isVisible, setIsVisible] = useState(true);
@@ -29,8 +31,10 @@ export default function Wallet() {
         .reduce((acc, e) => acc + e.available, 0)
         .toFixed(2)
     : "-";
+  
+  const currencySymbol = getCurrencySymbol(user?.settings?.fiatCurrency);
   const usdBalance = !isLoading
-    ? `$${walletData?.portfolioValueUsd.toFixed(2)}`
+    ? `${currencySymbol}${walletData?.portfolioValueUsd.toFixed(2)}`
     : "-";
 
   const assetBal = isVisible ? assetBalance : "******";

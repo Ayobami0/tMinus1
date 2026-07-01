@@ -18,6 +18,8 @@ import {
   useUpdatePriceAlertByIdMutation,
 } from "@store/api/user";
 import { useState } from "react";
+import { useAppSelector } from "@store/hooks";
+import { getCurrencySymbol } from "@common/utils";
 import { useForm } from "react-hook-form";
 import {
   Modal,
@@ -42,6 +44,9 @@ export default function PriceAlerts() {
   const [updateAlert] = useUpdatePriceAlertByIdMutation();
 
   const data = alertsData?.data ?? [];
+
+  const user = useAppSelector((state) => state.session.user);
+  const currencySymbol = getCurrencySymbol(user?.settings?.fiatCurrency);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -70,7 +75,7 @@ export default function PriceAlerts() {
       Toast.show({
         type: "success",
         text1: "Alert Created",
-        text2: `Alert for ${data.assetSymbol} ${data.direction} $${data.targetPriceUsd}`,
+        text2: `Alert for ${data.assetSymbol} ${data.direction} ${currencySymbol}${data.targetPriceUsd}`,
       });
       setShowCreateModal(false);
       reset();
@@ -216,7 +221,7 @@ export default function PriceAlerts() {
               <AppTextInput
                 control={control as any}
                 name="targetPriceUsd"
-                label="Target Price ($)"
+                label={`Target Price (${currencySymbol})`}
                 placeholder="Enter price"
                 keyboardType="decimal-pad"
               />
