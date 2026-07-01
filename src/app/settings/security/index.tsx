@@ -5,7 +5,7 @@ import { SectionTile } from "@components/feature/settings/section-tile";
 import { AppHeader } from "@components/shared/app-header";
 import { AppText } from "@components/shared/app-text";
 import { AppScreenView } from "@components/shared/app-view";
-import { useUpdateSettingsMutation } from "@store/api/user";
+import { useGetDeviceQuery, useUpdateSettingsMutation } from "@store/api/user";
 import { useAppDispatch, useAppSelector } from "@store/hooks";
 import { setUser } from "@store/session/sessionSlice";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -17,9 +17,11 @@ export default function Security() {
   const session = useAppSelector((state) => state.session);
   const [updateSettings] = useUpdateSettingsMutation();
   const dispatch = useAppDispatch();
+  const { data } = useGetDeviceQuery();
 
   const user = session.user;
   const twoFactor = session.twoFactor;
+  const deviceCount = (data?.data ?? []).length;
 
   const handleBiometricToggle = async () => {
     try {
@@ -131,8 +133,8 @@ export default function Security() {
         />*/}
         <SectionTile
           title="Registered devices"
-          onPress={() => {}}
-          subtitle={`Push ${user?.settings?.pushNotifications ? "enabled" : "disabled"} · 0 Devices Registered`}
+          onPress={() => router.push('/settings/push-devices')}
+          subtitle={`Push ${user?.settings?.pushNotifications ? "enabled" : "disabled"} · ${deviceCount} Devices Registered`}
         />
         <SectionTile
           title="Biometric login"

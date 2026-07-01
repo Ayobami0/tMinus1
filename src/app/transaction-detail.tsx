@@ -3,7 +3,7 @@ import { AppHeader } from "@components/shared/app-header";
 import { AppText } from "@components/shared/app-text";
 import { AppScreenView } from "@components/shared/app-view";
 import { useGetTransactionDetailQuery } from "@store/api/wallet";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import React from "react";
 import { View, StyleSheet, ActivityIndicator, Pressable } from "react-native";
 import { AntDesign } from "@expo/vector-icons";
@@ -16,7 +16,6 @@ export default function TransactionDetail() {
   const { data, isLoading } = useGetTransactionDetailQuery(id || "", {
     skip: !id,
   });
-  const router = useRouter();
 
   const transaction = data?.data;
 
@@ -49,17 +48,17 @@ export default function TransactionDetail() {
   const mapTypeIcon = (type?: string): any => {
     switch (type) {
       case "deposit":
-        return "arrowdown";
+        return "arrow-down";
       case "withdrawal":
-        return "arrowup";
+        return "arrow-up";
       case "swap":
         return "swap";
       case "buy":
-        return "arrowdown";
+        return "arrow-down";
       case "sell":
-        return "arrowup";
+        return "arrow-up";
       default:
-        return "arrowdown";
+        return "arrow-down";
     }
   };
 
@@ -146,6 +145,18 @@ export default function TransactionDetail() {
             </View>
 
             <View style={styles.detailCard}>
+
+              <View style={styles.row}>
+                <AppText color={Colors.text}>Reference</AppText>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <AppText variant="bold" color={Colors.onSecondary} numberOfLines={1} style={{ maxWidth: 150 }}>
+                    {transaction.reference}
+                  </AppText>
+                  <Pressable onPress={() => handleCopy(transaction.reference, "Reference")}>
+                    <Property1CopySvg />
+                  </Pressable>
+                </View>
+              </View>
               <View style={styles.row}>
                 <AppText color={Colors.text}>Type</AppText>
                 <AppText variant="bold" color={Colors.onSecondary}>
@@ -164,16 +175,16 @@ export default function TransactionDetail() {
                   {transaction.fromAmount} {transaction.fromAsset}
                 </AppText>
               </View>
-              <View style={styles.row}>
+              {transaction.type !== 'transfer' && <View style={styles.row}>
                 <AppText color={Colors.text}>Amount Received</AppText>
                 <AppText variant="bold" color={Colors.onSecondary}>
                   {transaction.toAmount} {transaction.toAsset}
                 </AppText>
-              </View>
+              </View>}
               <View style={styles.row}>
                 <AppText color={Colors.text}>Fee</AppText>
                 <AppText variant="bold" color={Colors.onSecondary}>
-                  {transaction.feeAmount} {transaction.toAsset}
+                  ${transaction.feeAmount}
                 </AppText>
               </View>
               <View style={styles.row}>
@@ -181,17 +192,6 @@ export default function TransactionDetail() {
                 <AppText variant="bold" color={Colors.onSecondary}>
                   1 {transaction.fromAsset} = {transaction.rate} {transaction.toAsset}
                 </AppText>
-              </View>
-              <View style={styles.row}>
-                <AppText color={Colors.text}>Reference</AppText>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <AppText variant="bold" color={Colors.onSecondary} numberOfLines={1} style={{ maxWidth: 150 }}>
-                    {transaction.reference}
-                  </AppText>
-                  <Pressable onPress={() => handleCopy(transaction.reference, "Reference")}>
-                    <Property1CopySvg />
-                  </Pressable>
-                </View>
               </View>
               <View style={styles.row}>
                 <AppText color={Colors.text}>Date</AppText>

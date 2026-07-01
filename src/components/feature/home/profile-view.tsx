@@ -129,6 +129,7 @@ export default function ProfileView({
           <View style={{ gap: 14 }}>
             <ProfileEditInput
               hint="Email"
+              canEdit={false}
               ref={emailRef}
               value={user?.email ?? ""}
               onChange={(value) => {
@@ -139,6 +140,7 @@ export default function ProfileView({
             <ProfileEditInput
               hint="Mobile Number"
               ref={mobileRef}
+              canEdit
               value={user?.phone ?? ""}
               onChange={(value) => {
                 if (!user) return;
@@ -188,10 +190,12 @@ function ProfileEditInput({
   onChange,
   textStyle = { weight: "regular", color: Colors.onSecondary },
   ref,
+  canEdit,
 }: {
   onChange?: (value: string) => void;
   hint?: string;
   value: string;
+  canEdit?: boolean;
   ref?: React.RefObject<TextInput | null>;
   textStyle?: {
     color?: string;
@@ -222,6 +226,7 @@ function ProfileEditInput({
     >
       {hint && <AppText>{hint}</AppText>}
       <TextInput
+        editable={canEdit}
         ref={ref}
         onFocus={onFocus}
         onBlur={onBlur}

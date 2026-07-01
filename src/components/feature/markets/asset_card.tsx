@@ -10,7 +10,7 @@ import { StyleSheet, View, Pressable } from "react-native";
 import { SvgUri } from "react-native-svg";
 
 export default function AssetCard({ asset }: { asset: Asset }) {
-  const { data, isLoading } = useGetAssetDetailQuery(asset.symbol);
+  const { data, isLoading } = useGetAssetDetailQuery(asset.symbol, { pollingInterval: 3000 });
   const chartData: { value: number; timestamp: number }[] =
     data?.chart.map((e, i) => ({ value: e.priceUsd, timestamp: new Date(e.time).getTime() })) || [];
 

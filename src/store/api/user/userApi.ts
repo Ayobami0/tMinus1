@@ -14,6 +14,7 @@ import {
   PriceAlertsResponse,
   PriceAlertResponse,
   PriceAlertRequest,
+  GetDevicesResponse,
 } from "@common/types";
 import { api } from "../api";
 
@@ -51,11 +52,23 @@ export const userApi = api.injectEndpoints({
         body: data,
       }),
     }),
+
+    getDevice: builder.query<GetDevicesResponse, void>({
+      query: () => ({
+        url: "/me/devices",
+      }),
+    }),
     registerDevice: builder.mutation<DeviceTokenResponse, DeviceRegisterRequest>({
       query: (data) => ({
         url: "/me/devices",
         method: "POST",
         body: data,
+      }),
+    }),
+    deleteDevice: builder.mutation<ApiResponse<{ deleted: boolean }>, string>({
+      query: (token) => ({
+        url: `/me/devices/${token}`,
+        method: "DELETE",
       }),
     }),
     getWatchlist: builder.query<AssetListResponse, void>({

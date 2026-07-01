@@ -1,7 +1,7 @@
 import { Colors } from "@common/colors";
 import AssetCard from "@components/feature/markets/asset_card";
 import { Property1SearchProperty2TiconSvg } from "@components/icons";
-import { AppCircularLoader } from "@components/shared/app-loader";
+import { AssetListSkeleton } from "@components/shared/app-shimmer";
 import { AppSeparatedView } from "@components/shared/app-separated-view";
 import { AppText } from "@components/shared/app-text";
 import { AppScreenView } from "@components/shared/app-view";
@@ -12,7 +12,7 @@ import { StyleSheet, View, TextInput } from "react-native";
 import { AppRefreshControl } from "@components/shared/app-refresh-control";
 
 export default function Markets() {
-  const { data, isLoading, refetch, isFetching } = useGetAssetsQuery({}, { pollingInterval: 2000 });
+  const { data, isLoading, refetch, isFetching } = useGetAssetsQuery({});
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredData = data?.data.filter((asset) => {
@@ -49,7 +49,7 @@ export default function Markets() {
 
       {isLoading ? (
         <View style={{ marginTop: 20 }}>
-          <AppCircularLoader />
+          <AssetListSkeleton />
         </View>
       ) : (
         <View style={styles.container}>
@@ -61,7 +61,7 @@ export default function Markets() {
 
           {filteredData?.length === 0 && (
             <View style={styles.emptyContainer}>
-              <AppText color={Colors.outlined}>No assets found matching "{searchQuery}"</AppText>
+              <AppText color={Colors.outlined}>No assets found matching &quot;{searchQuery}&quot;</AppText>
             </View>
           )}
         </View>

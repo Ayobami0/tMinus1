@@ -10,6 +10,7 @@ import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { TransactionType } from "@common/types";
 import { SectionHeader } from "@components/feature/settings/section-header";
 import { AppRefreshControl } from "@components/shared/app-refresh-control";
+import { ActivityListSkeleton } from "@components/shared/app-shimmer";
 
 type FilterType = "all" | TransactionType;
 
@@ -82,8 +83,8 @@ export default function Activity() {
 
       <View style={{ flex: 1 }}>
         {loading && transactions.length === 0 ? (
-          <View style={styles.center}>
-            <AppText>Loading...</AppText>
+          <View style={{ paddingHorizontal: 20 }}>
+            <ActivityListSkeleton />
           </View>
         ) : (
           <AppSeparatedView

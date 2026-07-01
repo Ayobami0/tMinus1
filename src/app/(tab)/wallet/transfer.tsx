@@ -27,7 +27,7 @@ export default function Transfer() {
   const { refetch: refetchTransactions } = useGetTransactionsQuery({});
   const [createdTxId, setCreatedTxId] = useState<string | null>(null);
 
-  const { control, handleSubmit, watch, setValue, trigger } = useForm({
+  const { control, watch, setValue, trigger } = useForm({
     defaultValues: {
       asset: "USDT",
       amount: "",
@@ -161,12 +161,14 @@ export default function Transfer() {
                   label="Amount"
                   placeholder="0.00"
                   keyboardType="decimal-pad"
+                  surfix={
+                    <Pressable onPress={handleSetMax} style={styles.maxBtn}>
+                      <AppText size={12} variant="bold" color={Colors.primary}>
+                        MAX
+                      </AppText>
+                    </Pressable>
+                  }
                 />
-                <Pressable onPress={handleSetMax} style={styles.maxBtn}>
-                  <AppText size={12} variant="bold" color={Colors.primary}>
-                    MAX
-                  </AppText>
-                </Pressable>
               </View>
 
               <AppTextInput
@@ -311,9 +313,6 @@ export default function Transfer() {
 
 const styles = StyleSheet.create({
   maxBtn: {
-    position: "absolute",
-    right: 16,
-    top: 38,
     backgroundColor: Colors.secondary,
     paddingHorizontal: 8,
     paddingVertical: 4,

@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import type { User } from "@common/types";
 import { AppStore, AppStoreKeys } from "@common/storage";
 import { api } from "@store/api/api";
+import { userApi } from "../api/user/userApi";
 
 export interface TwoFactorState {
   enabled: boolean;
@@ -44,7 +45,7 @@ export const hydrateSession = createAsyncThunk(
             user,
             twoFactor,
           };
-        } catch (e) {
+        } catch {
           return {
             isOnboardingComplete: onboarded === "true",
             token: null,
@@ -102,7 +103,7 @@ export const refreshSession = createAsyncThunk(
             user,
             twoFactor,
           };
-        } catch (e) {
+        } catch {
           return {
             token: null,
             refreshToken: null,
@@ -191,20 +192,35 @@ export const clearTwoFactor = createAsyncThunk(
   },
 );
 
-export const logout = createAsyncThunk("session/logout", async () => {
-  try {
-    await AppStore.removeItems([
-      AppStoreKeys.AUTH_TOKEN,
-      AppStoreKeys.REFRESH_TOKEN,
-      AppStoreKeys.TWO_FA_ENABLED,
-      AppStoreKeys.RECOVERY_CODES,
-      AppStoreKeys.RECOVERY_CODE_COUNT,
-    ]);
-  } catch (e) {
-    console.error(e);
+export const logout = createAsyncThunk(
+  "session/logout",
+  async (_, { getState, dispatch }) => {
+    const state = getState() as { session: SessionState };
+    const pushToken = state.session.pushToken;
+
+    if (pushToken) {
+      try {
+        await dispatch(userApi.endpoints.deleteDevice.initiate(pushToken)).unwrap();
+        console.log("Device push token deleted successfully on logout");
+      } catch (e) {
+        console.error("Failed to delete device token on logout:", e);
+      }
+    }
+
+    try {
+      await AppStore.removeItems([
+        AppStoreKeys.AUTH_TOKEN,
+        AppStoreKeys.REFRESH_TOKEN,
+        AppStoreKeys.TWO_FA_ENABLED,
+        AppStoreKeys.RECOVERY_CODES,
+        AppStoreKeys.RECOVERY_CODE_COUNT,
+      ]);
+    } catch (e) {
+      console.error(e);
+    }
+    return;
   }
-  return;
-});
+);
 
 interface SessionState {
   isOnboardingComplete: boolean | undefined;
@@ -213,6 +229,7 @@ interface SessionState {
   token: string | null;
   refreshToken: string | null;
   twoFactor: TwoFactorState;
+  pushToken: string | null;
 }
 
 const initialState: SessionState = {
@@ -226,6 +243,7 @@ const initialState: SessionState = {
     recoveryCodes: [],
     recoveryCodeCount: 0,
   },
+  pushToken: null,
 };
 
 export const sessionSlice = createSlice({
@@ -243,6 +261,9 @@ export const sessionSlice = createSlice({
     },
     setTwoFactor: (state, action: PayloadAction<TwoFactorState>) => {
       state.twoFactor = action.payload;
+    },
+    setPushToken: (state, action: PayloadAction<string | null>) => {
+      state.pushToken = action.payload;
     },
   },
   extraReducers: (builder) => {
@@ -279,6 +300,7 @@ export const sessionSlice = createSlice({
         state.refreshToken = null;
         state.isOnboardingComplete = false;
         state.twoFactor = initialState.twoFactor;
+        state.pushToken = null;
       })
       .addCase(completeOnboarding.fulfilled, (state) => {
         state.isOnboardingComplete = true;
@@ -292,5 +314,5 @@ export const sessionSlice = createSlice({
   },
 });
 
-export const { setToken, setRefreshToken, setUser, setTwoFactor } = sessionSlice.actions;
+export const { setToken, setRefreshToken, setUser, setTwoFactor, setPushToken } = sessionSlice.actions;
 export default sessionSlice.reducer;

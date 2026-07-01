@@ -11,7 +11,6 @@ import TabHeader from "@components/shared/tab-header";
 import {
   useGetNotificationsQuery,
   useMarkAllNotificationsAsReadMutation,
-  useMarkNotificationAsReadMutation,
 } from "@store/api/user";
 import { FlatList, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -19,27 +18,12 @@ import Toast from "react-native-toast-message";
 export default function Notification() {
   const { data, isLoading, refetch } = useGetNotificationsQuery();
   const [markAllAsRead] = useMarkAllNotificationsAsReadMutation();
-  const [markAsRead] = useMarkNotificationAsReadMutation();
 
   const notifications = data?.data ?? [];
 
   const _markAllAsRead = async () => {
     try {
       await markAllAsRead().unwrap();
-      await refetch();
-    } catch (e) {
-      const error = formatErrorMessage(e);
-
-      Toast.show({
-        type: "error",
-        text1: error.error,
-        text2: error.message,
-      });
-    }
-  };
-  const _markAsRead = async (id: string) => {
-    try {
-      await markAsRead(id).unwrap();
       await refetch();
     } catch (e) {
       const error = formatErrorMessage(e);

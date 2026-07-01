@@ -3,7 +3,6 @@ import ProfileView from "@components/feature/home/profile-view";
 import { SectionTile } from "@components/feature/settings/section-tile";
 import { EssentialsArrowSvg } from "@components/icons";
 import { AppText } from "@components/shared/app-text";
-import { useGetPriceAlertsQuery } from "@store/api/user";
 import { useAppDispatch, useAppSelector } from "@store/hooks";
 import { logout } from "@store/session/sessionSlice";
 import { router } from "expo-router";
@@ -11,10 +10,7 @@ import { View } from "react-native";
 
 export default function Profile() {
   const user = useAppSelector((state) => state.session.user);
-  const { data: priceAlertsData } = useGetPriceAlertsQuery();
   const dispatch = useAppDispatch();
-
-  const watchlist = user?.watchlist ?? [];
 
   const logOut = () => {
     router.dismissTo("/(auth)");
@@ -32,19 +28,15 @@ export default function Profile() {
             surfix={<EssentialsArrowSvg />}
           />
           <SectionTile
-            title="Price Alerts"
-            subtitle={`${priceAlertsData?.data.filter((alert) => alert.isActive).length ?? 0} active alerts`}
-            onPress={() => router.push("/settings/price-alerts")}
+            title="Market Preferences"
+            subtitle="Watchlist & Price alerts"
+            onPress={() => router.push("/settings/market-preferences")}
             surfix={<EssentialsArrowSvg />}
           />
           <SectionTile
-            title="Watchlist"
-            subtitle={
-              watchlist.length === 0
-                ? "No watchlist items"
-                : watchlist.join(",  ")
-            }
-            onPress={() => {}}
+            title="General Preferences"
+            subtitle="Currency, language, and theme"
+            onPress={() => router.push("/settings/preferences")}
             surfix={<EssentialsArrowSvg />}
           />
         </View>

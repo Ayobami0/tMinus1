@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { AppText } from "./app-text";
 import { Control, Controller } from "react-hook-form";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 
 export type AppTextInputProps = TextInputProps & {
   name: string;
@@ -19,6 +19,7 @@ export type AppTextInputProps = TextInputProps & {
   action?: string;
   onActionPress?: () => void;
   control: Control;
+  surfix?: ReactNode
 };
 
 export function AppTextInput({
@@ -86,6 +87,7 @@ export function AppPlainTextInput({
   type,
   label,
   action,
+  surfix,
   onActionPress,
   ...rest
 }: Omit<
@@ -116,11 +118,11 @@ export function AppPlainTextInput({
           {...rest}
         />
 
-        {type === "password" && (
+        {type === "password" ? (
           <Pressable onPress={() => setShowPassword((p) => !p)}>
             {showPassword ? <BulkIconHideSvg /> : <BulkIconShowSvg />}
           </Pressable>
-        )}
+        ) : surfix}
       </View>
     </View>
   );

@@ -22,7 +22,6 @@ import { useForm } from "react-hook-form";
 import {
   Modal,
   Pressable,
-  ScrollView,
   View,
   StyleSheet,
   FlatList,

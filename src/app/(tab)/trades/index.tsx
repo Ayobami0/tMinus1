@@ -6,6 +6,7 @@ import { EssentialsSwapSvg } from "@components/icons";
 import { AppText } from "@components/shared/app-text";
 import { AppScreenView } from "@components/shared/app-view";
 import TabHeader from "@components/shared/tab-header";
+import { TradesSkeleton } from "@components/shared/app-shimmer";
 import {
   useGetAssetCandlesQuery,
   useGetAssetDetailQuery,
@@ -16,7 +17,9 @@ import { open } from "@store/bottom-sheet/bottomSheetSlice";
 import { useAppDispatch } from "@store/hooks";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { SvgUri } from "react-native-svg";
+import { getAssetIconUrl } from "@common/utils";
 
 type Interval = "1m" | "5m" | "15m" | "1h" | "1d";
 
@@ -71,118 +74,129 @@ export default function Trades() {
       header={<TabHeader isTradeView symbol={symbol} />}
       background={Colors.onSecondary}
     >
-      <View
-        style={{
-          paddingHorizontal: 20,
-          paddingTop: 20,
-          backgroundColor: Colors.surface,
-        }}
-      >
-        <View style={[globalStyles.row, { gap: 8 }]}>
-          <AppText size={28} variant="bold" color={Colors.onSecondary}>
-            {assetData?.priceUsd}
-          </AppText>
-          <AppText
-            color={isNegative ? Colors.error : Colors.success}
-          >{`${isNegative ? "-" : "+"}${assetData?.change24h}%`}</AppText>
-        </View>
-        <View style={[globalStyles.row, { gap: 4 }]}>
-          <EssentialsSwapSvg />
-          <AppText color={Colors.text}>{assetData?.symbol}/USD</AppText>
-        </View>
-      </View>
-      <CandleChartScaffold data={slicedData ?? []} isLoading={isLoading} />
-      <View>
-        <View style={{ flexDirection: "row" }}>
-          {["1m", "5m", "15m", "1h", "1d"].map((v, i) => (
-            <TouchableOpacity
-              key={v}
-              onPress={() => setInterval(v as Interval)}
+      {(!assetData || !bookData || !tradesData) ? (
+        <TradesSkeleton />
+      ) : (
+        <>
+          <View
+            style={{
+              backgroundColor: Colors.surface,
+            }}>
+            <View
               style={{
-                paddingVertical: 12,
-                paddingHorizontal: 28,
-                backgroundColor: interval === v ? "#252E35" : Colors.surface,
-                flex: 1,
-                alignItems: "center",
-                borderRightWidth: i !== 4 ? 1 : 0,
-                borderRightColor: Colors.hairlineBorder,
+                paddingHorizontal: 20,
+                paddingTop: 20,
               }}
             >
-              <AppText
-                size={12}
-                color={interval === v ? Colors.onSecondary : Colors.outlined}
-              >
-                {v}
-              </AppText>
-            </TouchableOpacity>
-          ))}
-        </View>
-        <View style={styles.buySellContainer}>
-          <TouchableOpacity
-            style={styles.buyButton}
-            onPress={() => openBottomSheet("buy")}
-          >
-            <AppText size={14} color={Colors.onPrimary}>
-              Buy
-            </AppText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.sellButton}
-            onPress={() => openBottomSheet("sell")}
-          >
-            <AppText size={14} color={Colors.onPrimary}>
-              Sell
-            </AppText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.swapButton}
-            onPress={() => openBottomSheet("swap")}
-          >
-            <AppText size={14} color={Colors.onSecondary}>
-              Swap
-            </AppText>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.tabContainer}>
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === "book" && styles.activeTab]}
-            onPress={() => setActiveTab("book")}
-          >
-            <AppText
-              size={14}
-              color={activeTab === "book" ? Colors.surface : Colors.text}
-            >
-              Order Books
-            </AppText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.tabButton,
-              activeTab === "trades" && styles.activeTab,
-            ]}
-            onPress={() => setActiveTab("trades")}
-          >
-            <AppText
-              size={14}
-              color={activeTab === "trades" ? Colors.surface : Colors.text}
-            >
-              Market Trades
-            </AppText>
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ flex: 1 }}>
-          {activeTab === "book" ? (
-            <View style={[globalStyles.row]}>
-              <BookComponent isAsk={false} data={bookData?.data.bids ?? []} />
-              <BookComponent isAsk={true} data={bookData?.data.asks ?? []} />
+              <View style={[globalStyles.row, { gap: 8 }]}>
+                <SvgUri uri={getAssetIconUrl(assetData.symbol)} width={24} height={24} />
+                <AppText size={28} variant="bold" color={Colors.onSecondary}>
+                  {assetData?.priceUsd}
+                </AppText>
+                <AppText
+                  color={isNegative ? Colors.error : Colors.success}
+                >{`${isNegative ? "" : "+"}${assetData?.change24h}%`}</AppText>
+              </View>
+              <View style={[globalStyles.row, { gap: 4 }]}>
+                <EssentialsSwapSvg />
+                <AppText color={Colors.text}>{assetData?.symbol}/USD</AppText>
+              </View>
             </View>
-          ) : (
-            <MarketTradesComponent data={tradesData?.data ?? []} />
-          )}
-        </View>
-      </View>
+            <CandleChartScaffold data={slicedData ?? []} isLoading={isLoading} />
+          </View>
+          <View>
+            <View style={{ flexDirection: "row" }}>
+              {["1m", "5m", "15m", "1h", "1d"].map((v, i) => (
+                <TouchableOpacity
+                  key={v}
+                  onPress={() => setInterval(v as Interval)}
+                  style={{
+                    paddingVertical: 12,
+                    paddingHorizontal: 28,
+                    backgroundColor: interval === v ? "#252E35" : Colors.surface,
+                    flex: 1,
+                    alignItems: "center",
+                    borderRightWidth: i !== 4 ? 1 : 0,
+                    borderRightColor: Colors.hairlineBorder,
+                  }}
+                >
+                  <AppText
+                    size={12}
+                    color={interval === v ? Colors.onSecondary : Colors.outlined}
+                  >
+                    {v}
+                  </AppText>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <View style={styles.buySellContainer}>
+              <TouchableOpacity
+                style={styles.buyButton}
+                onPress={() => openBottomSheet("buy")}
+              >
+                <AppText size={14} color={Colors.onPrimary}>
+                  Buy
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.sellButton}
+                onPress={() => openBottomSheet("sell")}
+              >
+                <AppText size={14} color={Colors.onPrimary}>
+                  Sell
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.swapButton}
+                onPress={() => openBottomSheet("swap")}
+              >
+                <AppText size={14} color={Colors.onSecondary}>
+                  Swap
+                </AppText>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.tabContainer}>
+              <TouchableOpacity
+                style={[styles.tabButton, activeTab === "book" && styles.activeTab]}
+                onPress={() => setActiveTab("book")}
+              >
+                <AppText
+                  size={14}
+                  color={activeTab === "book" ? Colors.surface : Colors.text}
+                >
+                  Order Books
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.tabButton,
+                  activeTab === "trades" && styles.activeTab,
+                ]}
+                onPress={() => setActiveTab("trades")}
+              >
+                <AppText
+                  size={14}
+                  color={activeTab === "trades" ? Colors.surface : Colors.text}
+                >
+                  Market Trades
+                </AppText>
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ flex: 1 }}>
+              {activeTab === "book" ? (
+                <View style={[globalStyles.row]}>
+                  <BookComponent isAsk={false} data={bookData?.data.bids ?? []} />
+                  <BookComponent isAsk={true} data={bookData?.data.asks ?? []} />
+                </View>
+              ) : (
+                <MarketTradesComponent data={tradesData?.data ?? []} />
+              )}
+            </View>
+          </View>
+        </>
+      )}
     </AppScreenView>
   );
 }

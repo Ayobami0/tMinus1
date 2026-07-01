@@ -12,11 +12,15 @@ import { AppToast } from "@components/shared/app-toast";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { TradeBottomSheet } from "@components/feature/trades/trade-bottom-sheet";
 
+import { usePushNotifications } from "../hooks/usePushNotifications";
+
 SplashScreen.preventAutoHideAsync();
 
 function InitializationController() {
   const dispatch = useAppDispatch();
   const sessionLoading = useAppSelector((state) => state.session.isLoading);
+
+  usePushNotifications();
 
   useEffect(() => {
     dispatch(hydrateSession());

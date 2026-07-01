@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   LayoutAnimation,
+  TextInput,
 } from "react-native";
 import { globalStyles } from "@common/style";
 import { useCreateQuoteMutation } from "@store/api/trade";
@@ -111,7 +112,7 @@ function TradeQuoteSheet({
 
   const availableBalance =
     walletData?.data.wallet.balances.find(
-      (b) =>  b.assetSymbol === fromAssetSymbol,
+      (b) => b.assetSymbol === fromAssetSymbol,
     )?.available || 0;
 
   const price = action === "buy"
@@ -319,9 +320,9 @@ function TradeQuoteSheet({
         <AppText size={14} color={Colors.onSecondary} style={{ marginLeft: 4 }}>
           {action === "swap"
             ? (
-                (Number(amount) * (selectedFromAsset?.priceUsd || 0)) /
-                (selectedToAsset?.priceUsd || 1)
-              ).toFixed(8)
+              (Number(amount) * (selectedFromAsset?.priceUsd || 0)) /
+              (selectedToAsset?.priceUsd || 1)
+            ).toFixed(8)
             : (quantity * price).toFixed(2)}{" "}
           {action === "swap" ? toAssetSymbol : "USDT"}
         </AppText>
@@ -387,12 +388,12 @@ export function QuantitySelector({
     <View style={styles.quantitySelector}>
       <View style={styles.topRow}>
         <AppText style={styles.label}>Quantity</AppText>
-        <AppText style={styles.value}>
+        <TextInput style={[styles.value, { flex: 1, }]}>
           {quantity.toLocaleString("en-US", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}
-        </AppText>
+        </TextInput>
         <View style={styles.buttonGroup}>
           <TouchableOpacity
             style={{

@@ -1,7 +1,6 @@
 import { Colors } from "@common/colors";
 import { globalStyles } from "@common/style";
 import { AppText } from "@components/shared/app-text";
-import { FontAwesome6 } from "@expo/vector-icons";
 import { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 

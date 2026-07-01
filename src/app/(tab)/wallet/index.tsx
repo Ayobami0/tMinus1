@@ -15,6 +15,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import { AppRefreshControl } from "@components/shared/app-refresh-control";
+import { WalletSkeleton } from "@components/shared/app-shimmer";
 
 export default function Wallet() {
   const { data, isLoading, refetch, isFetching } = useGetWalletQuery();
@@ -44,7 +45,12 @@ export default function Wallet() {
         <AppRefreshControl refreshing={isFetching} onRefresh={refetch} />
       }
     >
-      <View style={{ position: "relative" }}>
+      {isLoading ? (
+        <View style={{ marginTop: 49 }}>
+          <WalletSkeleton />
+        </View>
+      ) : (
+        <View style={{ position: "relative" }}>
         <Image
           source={require("@assets/images/wallet-bg.png")}
           style={{ position: "absolute" }}
@@ -98,7 +104,8 @@ export default function Wallet() {
             <BalanceAssetCard key={i} asset={e} />
           ))}
         </AppSeparatedView>
-      </View>
+        </View>
+      )}
     </AppScreenView>
   );
 }

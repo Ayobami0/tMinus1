@@ -12,7 +12,7 @@ export default function Index() {
   }
 
   if (!isOnboardingComplete) {
-    return <Redirect href={"/onboarding" as any} />;
+    return <Redirect href={"/settings/onboarding"} />;
   }
 
   if (token) {

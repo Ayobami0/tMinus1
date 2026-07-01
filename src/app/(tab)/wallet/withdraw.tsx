@@ -34,7 +34,7 @@ export default function Withdraw() {
   const { refetch: refetchTransactions } = useGetTransactionsQuery({});
   const [createdTxId, setCreatedTxId] = useState<string | null>(null);
 
-  const { control, handleSubmit, watch, setValue, trigger } = useForm({
+  const { control, watch, setValue, trigger } = useForm({
     defaultValues: {
       asset: "USDT",
       amount: "",
@@ -134,6 +134,7 @@ export default function Withdraw() {
       setStep("success");
     } catch (e) {
       const error = formatErrorMessage(e);
+      console.log(selectedAsset, amount, address, network);
       Toast.show({ type: "error", text1: error.error, text2: error.message });
     }
   };
@@ -163,7 +164,7 @@ export default function Withdraw() {
         <>
           <SectionHeader
             title="Withdraw Crypto"
-            subtitle="Send your digital assets to an external blockchain address."
+            subtitle="Withdrawals require verification and transaction PIN."
           />
           <ScrollView style={{ flex: 1, marginTop: 24 }} showsVerticalScrollIndicator={false}>
             <View style={{ gap: 20 }}>
@@ -181,20 +182,13 @@ export default function Withdraw() {
                 options={networkOptions}
               />
 
-              <View style={{ position: "relative" }}>
-                <AppTextInput
-                  control={control as any}
-                  name="amount"
-                  label="Amount"
-                  placeholder="0.00"
-                  keyboardType="decimal-pad"
-                />
-                <Pressable onPress={handleSetMax} style={styles.maxBtn}>
-                  <AppText size={12} variant="bold" color={Colors.primary}>
-                    MAX
-                  </AppText>
-                </Pressable>
-              </View>
+              <AppTextInput
+                control={control as any}
+                name="amount"
+                label="Amount"
+                placeholder="0.00"
+                keyboardType="decimal-pad"
+              />
 
               <AppTextInput
                 control={control as any}
@@ -216,7 +210,7 @@ export default function Withdraw() {
         <>
           <SectionHeader
             title="Confirm Withdrawal"
-            subtitle="Please review the details below before entering your PIN."
+            subtitle="Review every detail before submitting."
           />
           <ScrollView style={{ flex: 1, marginTop: 24 }} showsVerticalScrollIndicator={false}>
             <View style={styles.confirmCard}>
@@ -277,13 +271,13 @@ export default function Withdraw() {
             <AntDesign name="check-circle" size={64} color={Colors.success} />
           </View>
           <AppText size={24} variant="bold" color={Colors.onSecondary} style={{ marginTop: 24 }}>
-            Withdrawal Requested
+            Withdrawal submitted
           </AppText>
           <AppText
             color={Colors.outlined}
             style={{ textAlign: "center", marginTop: 8, paddingHorizontal: 20 }}
           >
-            A sandbox request to withdraw {amount} {selectedAsset} has been submitted.
+            Finance review can approve or reject this request.
           </AppText>
 
           <View style={styles.successCard}>
@@ -296,7 +290,7 @@ export default function Withdraw() {
             <View style={styles.confirmRow}>
               <AppText color={Colors.text}>Status</AppText>
               <AppText variant="bold" color={Colors.primary}>
-                Pending
+                Pending review
               </AppText>
             </View>
             {createdTxId && (

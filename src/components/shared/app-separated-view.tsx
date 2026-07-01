@@ -1,5 +1,5 @@
 import { Colors } from "@common/colors";
-import { Children } from "react";
+import { Children, ReactNode } from "react";
 import { FlatList, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 export function DefaultSeparator() {
@@ -10,7 +10,7 @@ export function SpaceSeparator() {
   return <View style={style.spaceSeparator} />;
 }
 
-export type SeparatorType = "default" | "space" | "none";
+export type SeparatorType = "default" | "space" | "none" | ReactNode;
 
 export type AppSeparatedViewProps = {
   style?: StyleProp<ViewStyle>;
@@ -25,7 +25,7 @@ export type AppSeparatedViewProps = {
 
 export function AppSeparatedView({
   children,
-  separator,
+  separator = 'space',
   style,
   isScrollable = false,
   emptyComponent,
@@ -38,14 +38,15 @@ export function AppSeparatedView({
 
   if (separator === "none") SeparatorComponent = null;
   else if (separator === "space") SeparatorComponent = <SpaceSeparator />;
+  else SeparatorComponent = separator;
 
   return (
     <FlatList
       refreshControl={refreshControl}
       horizontal={direction === "horizontal"}
-      style={[{ overflow: "visible" }, style]}
+      style={[{ overflow: isScrollable ? "hidden" : "visible" }, style]}
       contentContainerStyle={[
-        { overflow: "visible" },
+        { overflow: isScrollable ? "hidden" : "visible" },
         contentContainerStyle,
       ]}
       removeClippedSubviews={false}
@@ -67,7 +68,7 @@ const style = StyleSheet.create({
     backgroundColor: Colors.hairlineBorder,
   },
   spaceSeparator: {
-    width: 8,
-    height: 8,
+    width: 12,
+    height: 12,
   },
 });

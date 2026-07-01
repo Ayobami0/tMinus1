@@ -7,6 +7,8 @@ export const {
   useUpdateSettingsMutation,
   useUpdatePinMutation,
   useRegisterDeviceMutation,
+  useDeleteDeviceMutation,
+  useGetDeviceQuery,
   useGetWatchlistQuery,
   useAddToWatchlistMutation,
   useRemoveFromWatchlistMutation,

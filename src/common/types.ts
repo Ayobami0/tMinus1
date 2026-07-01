@@ -313,6 +313,8 @@ export interface DeviceData {
 }
 export type DeviceTokenResponse = ApiResponse<DeviceData>;
 
+export type GetDevicesResponse = ApiResponse<DeviceData[]>
+
 export type WatchlistSymbolsResponse = ApiResponse<string[]>;
 
 export interface NotificationData {
@@ -367,6 +369,7 @@ export type TransactionType =
   | "deposit"
   | "withdrawal"
   | "buy"
+  | "transfer"
   | "sell"
   | "swap";
 
