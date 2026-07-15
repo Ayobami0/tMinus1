@@ -1,4 +1,4 @@
-import { AppBottomTabBar } from "@components/shared/app-bottom-tab-bar";
+import { AppBottomTabBar } from "@shared/components/app-bottom-tab-bar";
 import { Tabs, useSegments } from "expo-router";
 
 export default function Layout() {

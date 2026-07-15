@@ -1,8 +1,8 @@
-import { AppHeader } from "@components/shared/app-header";
+import { AppHeader } from "@shared/components/app-header";
 import { router, Stack, usePathname } from "expo-router";
 import { AntDesign } from "@expo/vector-icons";
 import { TouchableOpacity } from "react-native";
-import { Colors } from "@common/colors";
+import { Colors } from "@shared/theme/colors";
 
 export default function KYCLayout() {
   const pathname = usePathname();

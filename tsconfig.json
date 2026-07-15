@@ -3,20 +3,23 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@core/*": [
+        "./src/core/*"
+      ],
+      "@shared/*": [
+        "./src/shared/*"
+      ],
+      "@services/*": [
+        "./src/services/*"
+      ],
+      "@features/*": [
+        "./src/features/*"
+      ],
       "@assets/*": [
         "./src/assets/*"
-      ],
-      "@components/*": [
-        "./src/components/*"
-      ],
-      "@common/*": [
-        "./src/common/*"
-      ],
-      "@context/*": [
-        "./src/context/*"
-      ],
-      "@store/*": [
-        "./src/store/*"
       ]
     }
   },
