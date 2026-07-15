@@ -1,10 +1,5 @@
-import { AuthTabView } from "@components/feature/auth/tab-view";
-import { AppScreenView } from "@components/shared/app-view";
+import { LoginRegisterScreen } from "@/features/auth";
 
-export default function Index() {
-  return (
-    <AppScreenView useViewAsScrollView hasScroll={false} padding={{horizontal: 23}}>
-      <AuthTabView />
-    </AppScreenView>
-  );
+export default function Route() {
+  return <LoginRegisterScreen />;
 }

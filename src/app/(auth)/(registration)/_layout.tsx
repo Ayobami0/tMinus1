@@ -1,4 +1,4 @@
-import { AppHeader } from "@components/shared/app-header";
+import { AppHeader } from "@shared/components/app-header";
 import { Stack } from "expo-router";
 
 export default function RegistrationLayout() {

@@ -1,13 +1,5 @@
-import { OnboardingView } from "@components/feature/onboarding/onboarding-view";
-import { AppScreenView } from "@components/shared/app-view";
-import { useEvent } from "react-native-reanimated";
+import { OnboardingScreen } from "@/features/auth";
 
-export default function Index() {
-  useEvent(() => { }, []);
-
-  return (
-    <AppScreenView hasSafeArea={false}>
-      <OnboardingView />
-    </AppScreenView>
-  );
+export default function Route() {
+  return <OnboardingScreen />;
 }
