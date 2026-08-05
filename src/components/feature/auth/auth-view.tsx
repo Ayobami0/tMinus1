@@ -266,7 +266,7 @@ export function SignInView() {
         >
           <FingerprintProperty1OnSvg />
           <AppText size={14} color={Colors.outlined}>
-            Use fingerprint instead?
+            Use thumbprint instead?
           </AppText>
         </Pressable>
       </View>

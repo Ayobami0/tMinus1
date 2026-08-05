@@ -1,0 +1,67 @@
+import { ExpoConfig } from "expo/config";
+
+const config: ExpoConfig = {
+  name: "tminus1",
+  slug: "tminus1",
+  version: "1.0.0",
+  orientation: "portrait",
+  icon: "./src/assets/images/icon.png",
+  scheme: "tminus1",
+  userInterfaceStyle: "automatic",
+  newArchEnabled: true,
+
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: "com.anonymous.tminus1",
+    entitlements: {
+      "aps-environment": "development",
+    },
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+
+  android: {
+    adaptiveIcon: {
+      backgroundColor: "#E6F4FE",
+      foregroundImage: "./src/assets/images/android-icon-foreground.png",
+      backgroundImage: "./src/assets/images/android-icon-background.png",
+      monochromeImage: "./src/assets/images/android-icon-monochrome.png",
+    },
+    edgeToEdgeEnabled: true,
+    predictiveBackGestureEnabled: false,
+    package: "com.tminus1",
+
+    // EAS File Environment Variable
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
+  },
+
+  web: {
+    output: "static",
+    favicon: "./src/assets/images/favicon.png",
+  },
+
+  plugins: [
+    "expo-router",
+    "expo-splash-screen",
+    "expo-font",
+    "expo-secure-store",
+    "expo-notifications",
+  ],
+
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+  },
+
+  extra: {
+    router: {},
+    eas: {
+      projectId: "63436565-29ca-4f94-b8fe-7b02bc4096d0",
+    },
+  },
+
+  owner: "ilerioluwa",
+};
+
+export default config;
